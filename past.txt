@@ -1959,3 +1959,4 @@ sneer
 tense
 sheaf
 woozy
+worth
