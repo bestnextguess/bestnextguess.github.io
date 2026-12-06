@@ -458,6 +458,8 @@ body.fc0 .fcopts,body.fc0 .grid,body.fc0 #goal,body.fc0 .goalnote,body.fc0 .answ
 .move button[data-use]{display:none}   /* 2.71: the card's Use it is the one way to use a word */
 @media(max-width:340px){ .fcpc{min-width:34px;font-size:13.5px} .fctag{width:62px;font-size:10px;padding:3px 4px} .fcp{gap:4px} .fcfix .chip{padding-left:8px;padding-right:8px} }
 .fcfix #reset{margin-left:0}
+body.adslim header.top .side nav{white-space:normal}   /* 2.71: the slim header is for everyone now; with a phone's larger text the links wrap instead of pushing Install app off the screen */
+#installWrap{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1463,7 +1465,7 @@ function runEngine(req){ withLam(req);
 }
 
 // ---------- install as a phone app ----------
-/* sandbox: no offline helper */
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 (function(){
   const wrap=document.getElementById('installWrap'), btn=document.getElementById('installBtn');
   if(matchMedia('(display-mode: standalone)').matches || navigator.standalone){ wrap.hidden=true; track('app-open'); return; }
@@ -2096,6 +2098,7 @@ const FC = (function(){
   let st = null;       // what update() last worked out: {cands, P, backup, job, pick}
   let shownTracked = false;
   let noAuto = -1;     // row number whose filled-in greens the player deleted before typing anything
+  const TOUCH = (() => { try{ return matchMedia('(pointer: coarse)').matches; }catch(e){ return false; } })();   // a phone or tablet
   const SENT = ' ';    // the hidden box always holds one space, so a phone's delete key has something to delete (that is how a backspace is seen)
   const isWord = w => IDX.has(w) || X3.includes(w);
 
@@ -2127,9 +2130,9 @@ const FC = (function(){
   function colorsOfRow(r, L){   // a color belongs to the letter it was set for; a new letter in a spot starts gray, a filled-in green starts green
     return L.map((ch, i) => !ch ? 0 : (r.cL[i] === ch ? r.c[i] : (!r.dropped && r.autoL[i] === ch ? 2 : 0)));
   }
-  function greensFor(n){   // the greens known from rows before row n, latest row wins
+  function greensFor(n){   // the greens known from rows before row n, latest row wins. Only rows sent with Done count (Ayman, Dec 6, 2:51 PM: "the green auto the next row should only happen after they click done")
     const g = ['', '', '', '', ''];
-    for(let j = 0; j < n && j < draft.length; j++){ const L = letters(draft[j]); if(!full(L)) continue; const c = colorsOfRow(draft[j], L); for(let i = 0; i < 5; i++) if(c[i] === 2) g[i] = L[i]; }
+    for(let j = 0; j < n && j < draft.length; j++){ if(!draft[j].fixed) continue; const L = letters(draft[j]); if(!full(L)) continue; const c = colorsOfRow(draft[j], L); for(let i = 0; i < 5; i++) if(c[i] === 2) g[i] = L[i]; }
     return g;
   }
   function newRow(){ const a = noAuto === draft.length ? ['', '', '', '', ''] : greensFor(draft.length); return {chars: [], c: a.map(x => x ? 2 : 0), cL: a.slice(), autoL: a, dropped: false, touched: false, fixed: false}; }
@@ -2276,7 +2279,7 @@ const FC = (function(){
     }
     boardEl.innerHTML = h;
     doneEl.hidden = !dirty && rows.length > 0 && !(rows.length && !rows[rows.length - 1].ok);
-    subEl.innerHTML = dirty || !rows.length ? '<b>Type your guesses</b>, tap each tile to match Wordle\'s colors, then tap <b>Done</b>.'
+    subEl.innerHTML = dirty || !rows.length ? (TOUCH && !rows.length && !dirty ? '<b>Tap the board, then type your guesses</b>. Tap each tile to match Wordle\'s colors, then tap <b>Done</b>.' : '<b>Type your guesses</b>, tap each tile to match Wordle\'s colors, then tap <b>Done</b>.')
       : isSolvedRows() ? '<b>Solved!</b> Tap Start over for a new puzzle.' : 'Play it in Wordle, then <b>fill in the next row</b>.';
     renderKb(); renderOut();
     document.body.classList.toggle('fc0', !rows.length);   // Ayman, Dec 6: on opening, just the card ("fill in and done"); after Done, the original content below
@@ -2366,6 +2369,13 @@ const FC = (function(){
     document.getElementById('fcClearRow').addEventListener('click', clearBottom); }
   // Ayman, Dec 6: "the phone's keyboard should open at the same time [they] first open the app". Android usually allows it;
   // iPhones only open the keyboard after a tap, so there the first tap on the board opens it.
+  // Phones only open their keyboard after a tap on the page (Chrome on Android and every iPhone browser), so until the first Done,
+  // any tap that isn't on a link or a button opens it.
+  document.addEventListener('click', e => {
+    if(!document.body.classList.contains('fc0') || demo) return;
+    const t = e.target; if(t && t.closest && t.closest('a,button,input,select,textarea,label,summary')) return;
+    focusIn();
+  });
   setTimeout(() => {   // after load() has put back a game from earlier in this visit
     const ae = document.activeElement;
     if(!rows.length && !dirty && !(ae && ae !== document.body && ae.closest && ae.closest('input,textarea'))){ try{ inEl.focus({preventScroll: true}); }catch(e){} }
@@ -2379,7 +2389,7 @@ function fcPick(w, r, j){ if(FC) FC.pick(w, r, j); }
 function paintGoal(){
   const sw = document.getElementById('goalSw'); if(sw){ sw.setAttribute('aria-checked', BOT ? 'true' : 'false'); sw.classList.toggle('on', BOT); }
   const l = document.getElementById('goalL'), r = document.getElementById('goalR'); if(l) l.classList.toggle('on', !BOT); if(r) r.classList.toggle('on', BOT);
-  const bb = document.getElementById('botBadge'); if(bb) bb.hidden = !BOT;
+  const bb = document.getElementById('botBadge'); if(bb) bb.hidden = true;   // Ayman, Dec 6: no Beat the bot badge at the top; the switch at the bottom shows it
 }
 function setGoal(bot){
   if(bot === BOT) return;
