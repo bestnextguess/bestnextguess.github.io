@@ -2135,7 +2135,10 @@ const FC = (function(){
     for(let j = 0; j < n && j < draft.length; j++){ if(!draft[j].fixed) continue; const L = letters(draft[j]); if(!full(L)) continue; const c = colorsOfRow(draft[j], L); for(let i = 0; i < 5; i++) if(c[i] === 2) g[i] = L[i]; }
     return g;
   }
-  function newRow(){ const a = noAuto === draft.length ? ['', '', '', '', ''] : greensFor(draft.length); return {chars: [], c: a.map(x => x ? 2 : 0), cL: a.slice(), autoL: a, dropped: false, touched: false, fixed: false}; }
+  // Greens fill in only right after Done (Ayman, Dec 6, 3:10 PM): in the first row after the guesses sent with Done, and only while nothing else has changed since.
+  const canAuto = () => !dirty && noAuto !== draft.length && draft.length === rows.length && draft.every(r => r.fixed);
+  function sameAsRows(){ return draft.length === rows.length && draft.every((r, i) => { const L = letters(r); return L.join('') === rows[i].w && colorsOfRow(r, L).join('') === rows[i].c.join(''); }); }
+  function newRow(){ const a = canAuto() ? greensFor(draft.length) : ['', '', '', '', '']; return {chars: [], c: a.map(x => x ? 2 : 0), cL: a.slice(), autoL: a, dropped: false, touched: false, fixed: false}; }
   function fromRows(){ noAuto = -1; draft = rows.map(r => ({chars: r.w.split(''), c: r.c.slice(), cL: r.w.split(''), autoL: ['', '', '', '', ''], dropped: true, touched: true, fixed: true})); }
 
   // ---------- typing ----------
@@ -2166,7 +2169,7 @@ const FC = (function(){
   function back(){
     if(demo || inWalk()) return;
     const r = draft[draft.length - 1]; if(!r) return;
-    if(r.fixed && full(letters(r)) && draft.length < 6 && !isSolvedRows() && noAuto !== draft.length && greensFor(draft.length).some(Boolean)){ noAuto = draft.length; dirty = true; render(); return; }   // the next row's filled-in greens go first, before the row above is touched
+    if(r.fixed && full(letters(r)) && draft.length < 6 && !isSolvedRows() && canAuto() && greensFor(draft.length).some(Boolean)){ noAuto = draft.length; render(); return; }   // the next row's filled-in greens go first, before the row above is touched
     if(r.fixed){ r.fixed = false; r.dropped = true; }
     const before = JSON.stringify(letters(r));
     if(r.chars.length){ do { r.chars.pop(); } while(r.chars.length && JSON.stringify(letters(r)) === before); }
@@ -2198,7 +2201,7 @@ const FC = (function(){
     if(!rows.length) return;
     rows = rows.slice(0, -1); dirty = false; update();
   }
-  function changed(){ dirty = true; msgEl.textContent = ''; track('fc-typed'); render(); }
+  function changed(){ dirty = !sameAsRows(); msgEl.textContent = ''; track('fc-typed'); render(); }   // deleting back to the guesses sent with Done is the same as not changing anything
   function focusIn(){ try{ inEl.focus({preventScroll: true}); }catch(e){} syncIn(); }
 
   // The hidden box holds one space. Each change to it is read as letters added or deleted since its last value; the box is emptied back to
