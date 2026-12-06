@@ -414,7 +414,7 @@ body.adslim header.top #installBtn{padding:1px 8px;gap:4px;line-height:17px;box-
 .fcbh{font:700 16px system-ui,sans-serif;color:var(--ink);margin:0}
 .fcbs{font-size:12.5px;color:var(--soft);margin:1px 0 6px}
 .fcbs a{color:var(--blue)}
-.fcnote{margin:5px 0 2px;color:#2A3A5C}
+.fcnote{margin:6px 0 2px;color:#1F2A44;font-size:14px;font-weight:700;line-height:1.35}   /* Ayman, Dec 6: bold, larger */
 .fcwait{font-style:italic}
 .fcspoil{border-color:#D99A00;background:#FFF8E6}
 .fcspoil .fcbs b{color:#8A5A00}
@@ -447,10 +447,21 @@ body.adslim header.top #installBtn{padding:1px 8px;gap:4px;line-height:17px;box-
 body.fc0 .fcopts,body.fc0 .grid,body.fc0 #goal,body.fc0 .goalnote,body.fc0 .answers{display:none}
 .grid>section[aria-label="Your guesses"]{display:none}
 .grid{grid-template-columns:1fr}
+.fcbest{margin-bottom:8px}
+.fcbest .fcp.top{margin:2px 0 0}
+.fc .use.fcuse{display:block;width:100%;margin:7px 0 2px;padding:8px 0;font-size:16px}
+.fcwin .fcp:first-of-type{border-top:none}
+.fcfix{gap:8px}
+.fcopts #reset{background:#FFE9C7;border-color:#D99A00;color:#6B4700}   /* Ayman, Dec 6: Start over in a light color, not white (used a lot; new players will make mistakes) */
+#fcClearRow{background:#E3EEFF;border-color:#7A9BE0;color:#1E3F8F}
+#demoLinkWrap{display:none!important}   /* 2.71: the example game needs the old board, which is hidden */
+.move button[data-use]{display:none}   /* 2.71: the card's Use it is the one way to use a word */
+@media(max-width:340px){ .fcpc{min-width:34px;font-size:13.5px} .fctag{width:62px;font-size:10px;padding:3px 4px} .fcp{gap:4px} .fcfix .chip{padding-left:8px;padding-right:8px} }
+.fcfix #reset{margin-left:0}
 </style>
 </head>
 <body>
-<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71: fill in your game, Streak saver / Beat the bot, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
+<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71 (Older + Hard by default), not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
 <div class="strip"></div>
 <main>
 <header class="top">
@@ -1034,8 +1045,8 @@ function showWelcome(n, back, again){ try{ return;   // v2.71: the fill-in card 
 try{ const q=(new URLSearchParams(location.search).get('welcome')||'').toLowerCase(); const fw=parseInt(q,10); if(q==='back') showWelcome(1,true); else if(fw>0) showWelcome(fw); }catch(e){}   // test: ?welcome=3 shows the card for visit 3, ?welcome=back the card for early visitors; add &hour=0..23 to force the greeting's hour
 
 // ---------- state ----------
-let rows = [], hard = false, mode = 'today', demo = false;
-try{ hard = localStorage.getItem('sbx-hard')==='1'; }catch(e){}
+let rows = [], hard = true, mode = 'archive', demo = false;   /* sandbox only: Older and Hard by default */
+/* sandbox only: Hard every time the page opens */
 const KEY = 'sbx-state-v1';
 let checkMode=false;   // visitor chose "Already played today? Check my game"
 let walk=null, walkSeen=null;   // v2.10: step through a finished game one guess at a time ({step, sig}); step===rows.length is the summary
@@ -2072,10 +2083,11 @@ fetch('past.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():Promise.reject()).the
 // The player types the guesses they played in Wordle into a six-row board, taps each tile to match Wordle's colors, and taps Done.
 // Done writes the rows into the page's own board (rows), so every number on the card comes from the same code as 2.70.1:
 // the word count and odds from update(), and No. 1 from suggest()'s own engine run (fcPick), never a second pick.
-// Nos. 2-5 are other words that could be the answer, scored exactly the way the "Or go for the win" box scores a word (fillWins), on a worker of their own.
+// After No. 1 come the likeliest answers by the same odds (Ayman: the best guess splits; the others go for the win).
 // Greens known from earlier rows fill themselves into the next row (Ayman: "green colors -- user does not need to type them").
 const FC = (function(){
   const el = document.getElementById('fc'); if(!el) return null;
+  document.body.classList.add('adslim');   // the slim header 2.70.1's keyboard card used, so the card is on the first screen
   const boardEl = document.getElementById('fcBoard'), inEl = document.getElementById('fcIn'), outEl = document.getElementById('fcOut'),
         msgEl = document.getElementById('fcMsg'), doneEl = document.getElementById('fcDoneWrap'), subEl = document.getElementById('fcSub'), kbEl = document.getElementById('fcKb');
   let draft = [];      // rows on the card: {chars:[typed letters], c:[5 colors], cL:[5 letters the colors belong to], autoL:[5 green letters filled in, or ''], dropped, touched, fixed}
@@ -2127,6 +2139,7 @@ const FC = (function(){
   function type(ch){
     if(demo || inWalk()) return;
     let r = draft[draft.length - 1];
+    if(r && full(letters(r)) && colorsOfRow(r, letters(r)).every(v => v === 2)){ msgEl.textContent = 'Solved! Tap Start over for a new puzzle.'; return; }   // nothing goes after a solved row
     if(r && !r.fixed && !(r.touched && full(letters(r)))){   // the letter belongs to this row if it still fits (an unfinished row, or a green letter typed where it already sits)
       r.chars.push(ch);
       if(layout(r)) return changed();
@@ -2150,43 +2163,73 @@ const FC = (function(){
   function back(){
     if(demo || inWalk()) return;
     const r = draft[draft.length - 1]; if(!r) return;
-    if(full(letters(r)) && draft.length < 6 && noAuto !== draft.length && greensFor(draft.length).some(Boolean)){ noAuto = draft.length; dirty = true; render(); return; }   // the next row's filled-in greens go first, before the row above is touched
+    if(r.fixed && full(letters(r)) && draft.length < 6 && !isSolvedRows() && noAuto !== draft.length && greensFor(draft.length).some(Boolean)){ noAuto = draft.length; dirty = true; render(); return; }   // the next row's filled-in greens go first, before the row above is touched
     if(r.fixed){ r.fixed = false; r.dropped = true; }
     const before = JSON.stringify(letters(r));
     if(r.chars.length){ do { r.chars.pop(); } while(r.chars.length && JSON.stringify(letters(r)) === before); }
-    else if(!r.dropped && r.autoL.some(Boolean)){ r.dropped = true; }   // the next delete clears the filled-in greens, for a word that doesn't keep them
-    if(!r.chars.length && (r.dropped || !r.autoL.some(Boolean)) && JSON.stringify(letters(r)) === before) draft.pop();   // an empty row goes away
-    else if(!r.chars.length && !letters(r).some(Boolean)) draft.pop();
+    else if(!r.dropped && r.autoL.some(Boolean)){ draft.pop(); noAuto = draft.length; return changed(); }   // the next delete clears the filled-in greens, for a word that doesn't keep them
+    if(!r.chars.length && !letters(r).some(Boolean)) draft.pop();   // an empty row goes away
     changed();
   }
   function tap(ri, i){
     if(demo || inWalk()) return;
-    if(ri > draft.length){ focusIn(); return; }
-    const r = ri < draft.length ? draft[ri] : newRow(); const L = letters(r);
+    if(ri >= draft.length){ focusIn(); return; }   // the next row (filled-in greens included) is for typing: a tap opens the keyboard
+    const r = draft[ri]; const L = letters(r);
     if(!L[i]){ focusIn(); return; }
-    if(ri === draft.length) draft.push(r);   // a tap on a filled-in green in the next row starts that row
     const c = colorsOfRow(r, L); r.c = c.slice(); r.cL = L.slice(); r.c[i] = (r.c[i] + 1) % 3; r.touched = true;
     track('fc-tap');
     changed();
   }
+  function useWord(w){
+    if(!w || demo || inWalk() || draft.length >= 6) return;
+    const g = greensFor(draft.length), L = w.split('');
+    draft.push({chars: L.slice(), c: L.map((ch, i) => g[i] === ch ? 2 : 0), cL: L.slice(), autoL: ['', '', '', '', ''], dropped: true, touched: false, fixed: false});
+    track('fc-use'); changed();
+    msgEl.textContent = ''; try{ el.scrollIntoView({block: 'start', behavior: 'smooth'}); }catch(e){}
+  }
+  function clearBottom(){   // removes only the bottom row: the one being typed, or else the last guess sent with Done
+    if(demo || inWalk()) return;
+    track('fc-clear-row');
+    const r = draft[draft.length - 1];
+    if(dirty && r && !r.fixed){ draft.pop(); noAuto = -1; if(draft.every(x => x.fixed) && draft.length === rows.length){ dirty = false; } render(); syncIn(); return; }
+    if(!rows.length) return;
+    rows = rows.slice(0, -1); dirty = false; update();
+  }
   function changed(){ dirty = true; msgEl.textContent = ''; track('fc-typed'); render(); }
   function focusIn(){ try{ inEl.focus({preventScroll: true}); }catch(e){} syncIn(); }
 
-  // The hidden box holds one space plus the letters of the row being typed, so a phone keyboard works as usual (its delete key included);
-  // deleting the space means "go back one more" (clear filled-in greens, or step into the row above).
-  const activeChars = () => { const r = draft[draft.length - 1]; return r && !r.fixed ? r.chars.join('') : ''; };
-  function syncIn(){ const want = SENT + activeChars(); if(inEl.value !== want){ inEl.value = want; try{ inEl.setSelectionRange(want.length, want.length); }catch(e){} } }
-  function popChar(){ const r = draft[draft.length - 1]; if(!r || r.fixed || !r.chars.length) return; r.chars.pop(); if(!r.chars.length && !letters(r).some(Boolean)) draft.pop(); changed(); }
+  // The hidden box holds one space. Each change to it is read as letters added or deleted since its last value; the box is emptied back to
+  // the space as soon as the keyboard isn't in the middle of a word (Android keyboards compose a word and must not be interrupted).
+  // Deleting the space means "go back one more" (clear filled-in greens, or step into the row above).
+  let composing = false, lastVal = SENT;
+  function resetIn(){ if(composing) return; if(inEl.value !== SENT) inEl.value = SENT; lastVal = SENT; try{ inEl.setSelectionRange(1, 1); }catch(e){} }
+  const syncIn = resetIn;
+  function popOne(){ const r = draft[draft.length - 1]; if(r && !r.fixed && r.chars.length){ r.chars.pop(); if(!r.chars.length && !letters(r).some(Boolean)) draft.pop(); changed(); } else back(); }
+  function readIn(){
+    const v = inEl.value; let p = 0; while(p < v.length && p < lastVal.length && v[p] === lastVal[p]) p++;
+    if(!v.length){ for(let i = 1; i < lastVal.length; i++) popOne(); back(); }   // the space itself was deleted
+    else if(!v.startsWith(SENT)){ for(let i = 1; i < lastVal.length; i++) popOne(); for(const ch of v.toLowerCase()) if(ch >= 'a' && ch <= 'z') type(ch); }   // a suggestion replaced the whole box
+    else { for(let i = lastVal.length; i > Math.max(p, 1); i--) popOne(); for(const ch of v.slice(Math.max(p, 1)).toLowerCase()) if(ch >= 'a' && ch <= 'z') type(ch); }
+    lastVal = v;
+  }
+  // While a keyboard composes a word (Android), its text can still change (a delete, an autocorrection), so the board goes back to how it
+  // was when the word started and the whole word is typed again on every change.
+  let snap = null, base = SENT;
+  function retypeComposed(){
+    const v = inEl.value, word = (v.startsWith(base) ? v.slice(base.length) : v).toLowerCase();
+    const o = JSON.parse(snap); draft = o.draft; noAuto = o.noAuto; dirty = o.dirty;
+    for(const ch of word) if(ch >= 'a' && ch <= 'z') type(ch);
+    render(); lastVal = v;
+  }
   inEl.value = SENT;
-  inEl.addEventListener('input', () => {
-    const v = inEl.value;
-    if(!v.startsWith(SENT)){ back(); syncIn(); return; }
-    const nw = v.slice(SENT.length).toLowerCase().replace(/[^a-z]/g, ''), cur = activeChars();
-    let p = 0; while(p < nw.length && p < cur.length && nw[p] === cur[p]) p++;
-    for(let i = cur.length; i > p; i--) popChar();
-    for(const ch of nw.slice(p)) type(ch);
-    syncIn();
+  inEl.addEventListener('compositionstart', () => { composing = true; base = inEl.value; snap = JSON.stringify({draft, noAuto, dirty}); });
+  inEl.addEventListener('compositionend', () => { if(snap) retypeComposed(); composing = false; snap = null; resetIn(); });
+  inEl.addEventListener('input', e => {
+    if((e.isComposing || composing) && snap){ retypeComposed(); return; }
+    readIn(); resetIn();
   });
+  inEl.addEventListener('blur', () => { composing = false; snap = null; resetIn(); });
+  inEl.addEventListener('keydown', e => { if(/^(Arrow|Home$|End$|PageUp$|PageDown$)/.test(e.key)) e.preventDefault(); });   // the caret always stays at the end
   inEl.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); done(); } });
   document.addEventListener('keydown', e => {   // a computer keyboard types into the card unless the player is typing somewhere else
     if(e.target === inEl || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2234,7 +2277,7 @@ const FC = (function(){
     boardEl.innerHTML = h;
     doneEl.hidden = !dirty && rows.length > 0 && !(rows.length && !rows[rows.length - 1].ok);
     subEl.innerHTML = dirty || !rows.length ? '<b>Type your guesses</b>, tap each tile to match Wordle\'s colors, then tap <b>Done</b>.'
-      : isSolvedRows() ? '<b>Solved!</b> Tap Start over for a new puzzle.' : 'Play one of these in Wordle, then <b>type it in the next row</b> with its colors.';
+      : isSolvedRows() ? '<b>Solved!</b> Tap Start over for a new puzzle.' : 'Play it in Wordle, then <b>fill in the next row</b>.';
     renderKb(); renderOut();
     document.body.classList.toggle('fc0', !rows.length);   // Ayman, Dec 6: on opening, just the card ("fill in and done"); after Done, the original content below
     document.getElementById('fcHint').hidden = rows.length > 0;
@@ -2247,13 +2290,13 @@ const FC = (function(){
     kbEl.hidden = false;
   }
   const tagHtml = w => !st || !st.cands.includes(w) ? '<span class="fctag sp">Splits best</span>' : PAST.has(w) ? '<span class="fctag rp">Repeat</span>' : '<span class="fctag nu">Never used</span>';
-  const rowHtml = (w, i) => `<div class="fcp${i === 0 ? ' top' : ''}"><span class="fcn">${i + 1}</span><span class="fcw">${w.split('').map(ch => `<i>${ch}</i>`).join('')}</span><span class="fcpc">${st.cands.includes(w) ? pct(st.P.get(w) || 0) : '–'}</span>${tagHtml(w)}</div>`;
-  function listHtml(list, note){
-    const n = st.cands.length;
-    let h = `<div class="fcbox"><p class="fcbh">Best next guesses · ${n === 1 ? '1 word fits' : n.toLocaleString('en-US') + ' words fit'}</p><p class="fcbs">${BOT ? 'Beat the bot' : 'Streak saver'} · % = chance it's the answer</p>`;
-    h += list.map(rowHtml).join('');
+  const wordRow = (w, cls) => `<div class="fcp${cls}"><span class="fcw">${w.split('').map(ch => `<i>${ch}</i>`).join('')}</span><span class="fcpc">${st.cands.includes(w) ? pct(st.P.get(w) || 0) : '–'}</span>${tagHtml(w)}</div>`;
+  function listHtml(best, others, note){   // Ayman, Dec 6, 2:23 PM: No. 1 in a box of its own as the best next guess, with a Use it button under it; then the words that could win now
+    const n = st.cands.length, fits = n === 1 ? '1 word fits' : n.toLocaleString('en-US') + ' words fit';
+    let h = `<div class="fcbox fcbest"><p class="fcbh">Best next guess</p><p class="fcbs">${fits} · ${BOT ? 'Beat the bot' : 'Streak saver'}</p>${wordRow(best, ' top')}`;
     if(note) h += `<p class="fcbs fcnote">${note}</p>`;
-    h += '</div>';
+    h += `<button type="button" class="use fcuse" id="fcUse" data-w="${best}">Use it</button></div>`;
+    if(others.length) h += `<div class="fcbox fcwin"><p class="fcbh">Or go for the win</p><p class="fcbs">% = chance it's the answer</p>${others.map(w => wordRow(w, '')).join('')}</div>`;
     return h;
   }
   const links = n => `<p class="fclinks">${n > 5 ? `<a href="#" id="fcAll">Show all ${n.toLocaleString('en-US')} words (spoiler)</a> · ` : ''}<a href="#" id="fcReset2">Start over</a></p>`;
@@ -2261,12 +2304,14 @@ const FC = (function(){
     const a = document.getElementById('fcAll'); if(a) a.onclick = e => { e.preventDefault(); track('fc-all'); const s = document.querySelector('.answers'); if(s && s.scrollIntoView) s.scrollIntoView({behavior: 'smooth', block: 'start'}); };
     const r2 = document.getElementById('fcReset2'); if(r2) r2.onclick = e => { e.preventDefault(); document.getElementById('fcReset').click(); };
     const s1 = document.getElementById('fcShow1'); if(s1) s1.onclick = () => show1();
+    const u = document.getElementById('fcUse'); if(u) u.onclick = () => useWord(u.dataset.w);
     const rp = document.getElementById('fcToReport'); if(rp) rp.onclick = e => { e.preventDefault(); const m = document.querySelector('.move'); if(m && m.scrollIntoView) m.scrollIntoView({behavior: 'smooth', block: 'start'}); };
   }
   function renderOut(){
     let h = '';
     if(!st || dirty || !rows.length){ outEl.innerHTML = ''; return; }
-    if(demo || inWalk()) h = '<p class="fcbs">An example game is showing below. Your own game stays here.</p>';
+    if(demo) h = '<p class="fcbs">An example game is showing below. Your own game stays here.</p>';
+    else if(inWalk()) h = '<p class="fcbs">Your game report is below.</p>';
     else {
       const last = rows[rows.length - 1], c = st.cands, P = st.P;
       if(last.c.every(v => v === 2)) h = `<div class="fcbox"><p class="fcbh">Solved in ${rows.length}! 🎉</p><p class="fcbs"><a href="#" id="fcToReport">See your game report</a></p></div>` + links(0);
@@ -2274,14 +2319,14 @@ const FC = (function(){
       else if(!c.length) h = '<div class="fcbox"><p class="fcbh">No word fits these colors</p><p class="fcbs">Check each tile against Wordle and tap any that are wrong, then tap Done.</p></div>' + links(0);
       else if(rows.length >= 6) h = '<div class="fcbox"><p class="fcbh">No guesses left</p><p class="fcbs">Tap Start over for a new puzzle.</p></div>' + links(0);
       else if(hide1(c)) h = '<div class="fcbox fcspoil"><p class="fcbh">Only 1 word fits</p><p class="fcbs"><b>Spoiler warning:</b> that word is the answer, so it stays hidden. Want one more try on your own first?</p><button type="button" class="use" id="fcShow1">Show the answer</button></div>' + links(0);   // Ayman, Dec 6: "when there is only 1 possible answer .. hide it and warn that it is a spoiler" (same rule as 2.70.1's hide1)
-      else if(c.length <= 2){ const s = [...c].sort((a, b) => P.get(b) - P.get(a)); h = listHtml(s, c.length === 2 ? 'If No. 1 is wrong, No. 2 is the answer.' : '') + links(c.length); }
-      else if(offEngine(c)){ const sp = splitPick(c); const rest = c.filter(w => w !== sp).sort((a, b) => (P.get(b) - P.get(a)) || a.localeCompare(b)).slice(0, 4); h = listHtml([sp].concat(rest), 'Only rare words fit. No. 1 splits them into the most groups.') + links(c.length); }
+      else if(c.length <= 2){ const s = [...c].sort((a, b) => P.get(b) - P.get(a)); h = listHtml(s[0], s.slice(1), c.length === 2 ? 'If it\'s wrong, the other word is the answer.' : '') + links(c.length); }
+      else if(offEngine(c)){ const sp = splitPick(c); const rest = c.filter(w => w !== sp).sort((a, b) => (P.get(b) - P.get(a)) || a.localeCompare(b)).slice(0, 3); h = listHtml(sp, rest, 'Only rare words fit. It splits them into the most groups.') + links(c.length); }
       else if(!st.pick) h = '<p class="fcbs fcwait">Thinking ahead…</p>';
       else {
-        const list = [st.pick].concat(st.more || []);
-        const note = !c.includes(st.pick) ? `No. 1 can't be the answer, but it narrows the ${c.length.toLocaleString('en-US')} words fastest. The others could win now.`
-          : (P.get(st.pick) || 0) < (P.get(list[1]) || 0) ? 'No. 1 narrows the words fastest, even though it\'s less likely to be the answer.' : '';
-        h = listHtml(list, note) + links(c.length);
+        const more = st.more || [];
+        const note = !c.includes(st.pick) ? `It can't be the answer, but it narrows the ${c.length.toLocaleString('en-US')} words fastest.`
+          : (P.get(st.pick) || 0) < (P.get(more[0]) || 0) ? 'It narrows the words fastest, even though the words below are likelier answers.' : '';
+        h = listHtml(st.pick, more, note) + links(c.length);
       }
     }
     outEl.innerHTML = h; wireOut();
@@ -2304,7 +2349,7 @@ const FC = (function(){
     st = {cands, P, backup, job: jobNo, pick: null, more: null};
     const sig = gameSig();
     if(!demo && !inWalk() && (!dirty || sig !== lastSig)){ dirty = false; fromRows(); }
-    lastSig = sig;
+    lastSig = sig; resetIn();
     if(!shownTracked){ shownTracked = true; track('fc-shown'); }
     render();
   }
@@ -2313,7 +2358,18 @@ const FC = (function(){
     st.pick = bw; st.res = res; st.more = likeliest(st); renderOut();
   }
   { const opts = document.getElementById('fcOpts');   // Mode, Puzzle and Start over move from the old board into the card (same buttons, same code)
-    ['.optrow[aria-label="Game mode"]', '#modeInfo', '.optrow[aria-label="Which puzzle"]', '#tapNote'].forEach(q => { const n = document.querySelector(q); if(n && opts) opts.appendChild(n); }); }
+    const fix = document.createElement('div'); fix.className = 'optrow fcfix'; fix.setAttribute('role', 'group'); fix.setAttribute('aria-label', 'Fix a mistake');
+    fix.innerHTML = '<button type="button" class="chip" id="fcClearRow">Clear bottom row</button>';
+    const rs = document.getElementById('reset'); if(rs) fix.appendChild(rs);   // Start over sits next to it (Ayman, Dec 6: "Clear bottom row if they make a mistake without clearing the whole board")
+    if(opts) opts.appendChild(fix);
+    ['.optrow[aria-label="Game mode"]', '#modeInfo', '.optrow[aria-label="Which puzzle"]', '#tapNote'].forEach(q => { const n = document.querySelector(q); if(n && opts) opts.appendChild(n); });
+    document.getElementById('fcClearRow').addEventListener('click', clearBottom); }
+  // Ayman, Dec 6: "the phone's keyboard should open at the same time [they] first open the app". Android usually allows it;
+  // iPhones only open the keyboard after a tap, so there the first tap on the board opens it.
+  setTimeout(() => {   // after load() has put back a game from earlier in this visit
+    const ae = document.activeElement;
+    if(!rows.length && !dirty && !(ae && ae !== document.body && ae.closest && ae.closest('input,textarea'))){ try{ inEl.focus({preventScroll: true}); }catch(e){} }
+  }, 0);
   return {sync, pick, state: () => st, draft: () => draft, isDirty: () => dirty};
 })();
 function fcSync(c, P, b, j){ if(FC) FC.sync(c, P, b, j); }
