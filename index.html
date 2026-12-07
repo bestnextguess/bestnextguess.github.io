@@ -492,7 +492,8 @@ html.fcon .fcfix .chip{padding-left:8px;padding-right:8px}
 html.fcon .fcfix #reset{margin-left:0}
 html.fcon body.adslim header.top .side nav{white-space:normal}
 html.fcon #installWrap{white-space:nowrap}
-
+html.fcon body.fcdirty .grid,html.fcon body.fcdirty .answers{display:none}
+   
 html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none!important}
 
 </style>
@@ -596,7 +597,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET), its picks average 3.427 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.2%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.71.1</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.71.2</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -2208,7 +2209,7 @@ const FC = (function(){
     const before = JSON.stringify(letters(r));
     if(r.chars.length){ do { r.chars.pop(); } while(r.chars.length && JSON.stringify(letters(r)) === before); }
     else if(!r.dropped && r.autoL.some(Boolean)){ draft.pop(); noAuto = draft.length; return changed(); }   // the next delete clears the filled-in greens, for a word that doesn't keep them
-    if(!r.chars.length && !letters(r).some(Boolean)) draft.pop();   // an empty row goes away
+    if(!r.chars.length && (!letters(r).some(Boolean) || (!r.dropped && !r.touched))) draft.pop();   // an empty row goes away (a row holding only the filled-in greens is the same as the next row before typing)
     changed();
   }
   function tap(ri, i){
@@ -2231,7 +2232,7 @@ const FC = (function(){
     if(demo || inWalk()) return;
     track('fc-clear-row');
     const r = draft[draft.length - 1];
-    if(dirty && r && !r.fixed){ draft.pop(); noAuto = -1; if(draft.every(x => x.fixed) && draft.length === rows.length){ dirty = false; } render(); syncIn(); return; }
+    if(dirty && r && !r.fixed){ draft.pop(); noAuto = -1; dirty = !sameAsRows(); render(); syncIn(); return; }   // reviewer, Dec 6: a color changed on a sent row still counts as a change
     if(!rows.length) return;
     rows = rows.slice(0, -1); dirty = false; update();
   }
@@ -2244,7 +2245,7 @@ const FC = (function(){
   let composing = false, lastVal = SENT;
   function resetIn(){ if(composing) return; if(inEl.value !== SENT) inEl.value = SENT; lastVal = SENT; try{ inEl.setSelectionRange(1, 1); }catch(e){} }
   const syncIn = resetIn;
-  function popOne(){ const r = draft[draft.length - 1]; if(r && !r.fixed && r.chars.length){ r.chars.pop(); if(!r.chars.length && !letters(r).some(Boolean)) draft.pop(); changed(); } else back(); }
+  function popOne(){ const r = draft[draft.length - 1]; if(r && !r.fixed && r.chars.length){ r.chars.pop(); if(!r.chars.length && (!letters(r).some(Boolean) || (!r.dropped && !r.touched))) draft.pop(); changed(); } else back(); }
   function readIn(){
     const v = inEl.value; let p = 0; while(p < v.length && p < lastVal.length && v[p] === lastVal[p]) p++;
     if(!v.length){ for(let i = 1; i < lastVal.length; i++) popOne(); back(); }   // the space itself was deleted
@@ -2319,7 +2320,8 @@ const FC = (function(){
     subEl.innerHTML = dirty || !rows.length ? (TOUCH && !rows.length && !dirty ? '<b>Tap the board, then type your guesses</b>. Tap each tile to match Wordle\'s colors, then tap <b>Done</b>.' : '<b>Type your guesses</b>, tap each tile to match Wordle\'s colors, then tap <b>Done</b>.')
       : isSolvedRows() ? '<b>Solved!</b> Tap Start over for a new puzzle.' : 'Play it in Wordle, then <b>fill in the next row</b>.';
     renderKb(); renderOut();
-    document.body.classList.toggle('fc0', !rows.length);   // Ayman, Dec 6: on opening, just the card ("fill in and done"); after Done, the original content below
+    document.body.classList.toggle('fc0', !rows.length);
+    document.body.classList.toggle('fcdirty', dirty);   // Ayman, Dec 6, 4:08 PM: while the card has changes not sent with Done, the boxes below (next move, possible answers) would show the old board, so they hide   // Ayman, Dec 6: on opening, just the card ("fill in and done"); after Done, the original content below
     document.getElementById('fcHint').hidden = rows.length > 0;
   }
   const isSolvedRows = () => { const l = rows[rows.length - 1]; return !!(l && l.c.every(v => v === 2)); };
