@@ -597,7 +597,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET), its picks average 3.427 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.2%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.71.2</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.71.3</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -875,6 +875,8 @@ try{ const kq=new URLSearchParams(location.search).get('kb'); if(kq==='on') loca
   track(b+kind);
   if(prev===yest) track('ret-yesterday'+kind);
   { const fa=localStorage.getItem('bng-first-ad'); if(fa && fa!==today) track(viaAd ? 'ret-ad-clicked' : 'ret-ad-own'); }
+  /* v2.71.3 (Ayman, Dec 7): a Done on the fill-in card is a player. The device remembers the day of its first Done (nothing personal, nothing sent); on any later day it comes back, one label says so: fc-back. */
+  { const fd=localStorage.getItem('bng-first-done'); if(fd && fd!==today) track('fc-back'); }
   if(!/[?&]welcome=/.test(location.search)) showWelcome(n, !!(v ? v.pre : (old&&!v)));   // a ?welcome= test link shows only the test card, never the real one
 }catch(e){} })();
 // v2.17: welcome card, once a day on the first visit of the day, for the first 20 days visited. Counts the days this device has visited (same private count as above).
@@ -2290,7 +2292,7 @@ const FC = (function(){
     for(let j = 0; j < draft.length; j++){ const L = letters(draft[j]); if(!full(L)){ msgEl.textContent = `Guess ${j + 1} needs 5 letters.`; return; } }
     const out = draft.map(r => { const L = letters(r); return {w: L.join(''), c: colorsOfRow(r, L), ok: true, fresh: false}; });
     rows = out; dirty = false; msgEl.textContent = '';
-    doneHowto(); track('fc-done'); try{ inEl.blur(); }catch(e){}
+    doneHowto(); track('fc-done'); try{ const td=localDay(), fd=localStorage.getItem('bng-first-done'); if(!fd) localStorage.setItem('bng-first-done', td); else if(fd!==td) track('fc-back-done'); }catch(e){} try{ inEl.blur(); }catch(e){}
     update();
     try{ el.scrollIntoView({block: 'start', behavior: 'smooth'}); }catch(e){}   // the board, the small keyboard and the list fill the screen
   }
