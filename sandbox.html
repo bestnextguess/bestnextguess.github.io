@@ -499,7 +499,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
 </style>
 </head>
 <body>
-<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71.2 (Older + Hard by default), not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
+<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71.4, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
 <div class="strip"></div>
 <main>
 <header class="top">
@@ -598,7 +598,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET), its picks average 3.427 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.2%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.71.2</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.71.4</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -876,6 +876,8 @@ try{ const kq=new URLSearchParams(location.search).get('kb'); if(kq==='on') loca
   track(b+kind);
   if(prev===yest) track('ret-yesterday'+kind);
   { const fa=localStorage.getItem('sbx-first-ad'); if(fa && fa!==today) track(viaAd ? 'ret-ad-clicked' : 'ret-ad-own'); }
+  /* v2.71.3 (Ayman, Dec 7): a Done on the fill-in card is a player. The device remembers the day of its first Done (nothing personal, nothing sent); on any later day it comes back, one label says so: fc-back. */
+  { const fd=localStorage.getItem('sbx-first-done'); if(fd && fd!==today) track('fc-back'); }
   if(!/[?&]welcome=/.test(location.search)) showWelcome(n, !!(v ? v.pre : (old&&!v)));   // a ?welcome= test link shows only the test card, never the real one
 }catch(e){} })();
 // v2.17: welcome card, once a day on the first visit of the day, for the first 20 days visited. Counts the days this device has visited (same private count as above).
@@ -2134,6 +2136,7 @@ const FC = (function(){
   let st = null;       // what update() last worked out: {cands, P, backup, job, pick}
   let shownTracked = false;
   let noAuto = -1;     // row number whose filled-in greens the player deleted before typing anything
+  let autoOK = false, pendingDone = false;   // v2.71.4 (Ayman, Dec 7): greens fill in only right after a Done click in this visit, never on opening the page, Clear bottom row or switching puzzles
   const TOUCH = (() => { try{ return matchMedia('(pointer: coarse)').matches; }catch(e){ return false; } })();   // a phone or tablet
   const SENT = ' ';    // the hidden box always holds one space, so a phone's delete key has something to delete (that is how a backspace is seen)
   const isWord = w => IDX.has(w) || X3.includes(w);
@@ -2172,7 +2175,7 @@ const FC = (function(){
     return g;
   }
   // Greens fill in only right after Done (Ayman, Dec 6, 3:10 PM): in the first row after the guesses sent with Done, and only while nothing else has changed since.
-  const canAuto = () => !dirty && noAuto !== draft.length && draft.length === rows.length && draft.every(r => r.fixed);
+  const canAuto = () => autoOK && !dirty && noAuto !== draft.length && draft.length === rows.length && draft.every(r => r.fixed);
   function sameAsRows(){ return draft.length === rows.length && draft.every((r, i) => { const L = letters(r); return L.join('') === rows[i].w && colorsOfRow(r, L).join('') === rows[i].c.join(''); }); }
   function newRow(){ const a = canAuto() ? greensFor(draft.length) : ['', '', '', '', '']; return {chars: [], c: a.map(x => x ? 2 : 0), cL: a.slice(), autoL: a, dropped: false, touched: false, fixed: false}; }
   function fromRows(){ noAuto = -1; draft = rows.map(r => ({chars: r.w.split(''), c: r.c.slice(), cL: r.w.split(''), autoL: ['', '', '', '', ''], dropped: true, touched: true, fixed: true})); }
@@ -2290,9 +2293,9 @@ const FC = (function(){
     if(!draft.length){ msgEl.textContent = 'Type the first guess you played in Wordle.'; focusIn(); return; }
     for(let j = 0; j < draft.length; j++){ const L = letters(draft[j]); if(!full(L)){ msgEl.textContent = `Guess ${j + 1} needs 5 letters.`; return; } }
     const out = draft.map(r => { const L = letters(r); return {w: L.join(''), c: colorsOfRow(r, L), ok: true, fresh: false}; });
-    rows = out; dirty = false; msgEl.textContent = '';
-    doneHowto(); track('fc-done'); try{ inEl.blur(); }catch(e){}
-    update();
+    rows = out; dirty = false; msgEl.textContent = ''; pendingDone = true; noAuto = -1;
+    doneHowto(); track('fc-done'); try{ const td=localDay(), fd=localStorage.getItem('sbx-first-done'); if(!fd) localStorage.setItem('sbx-first-done', td); else if(fd!==td) track('fc-back-done'); }catch(e){} try{ inEl.blur(); }catch(e){}
+    update(); pendingDone = false;
     try{ el.scrollIntoView({block: 'start', behavior: 'smooth'}); }catch(e){}   // the board, the small keyboard and the list fill the screen
   }
   document.getElementById('fcDone').addEventListener('click', done);
@@ -2391,7 +2394,8 @@ const FC = (function(){
   function sync(cands, P, backup, jobNo){
     st = {cands, P, backup, job: jobNo, pick: null, more: null};
     const sig = gameSig();
-    if(!demo && !inWalk() && (!dirty || sig !== lastSig)){ dirty = false; fromRows(); }
+    if(pendingDone){ autoOK = true; pendingDone = false; } else if(sig !== lastSig) autoOK = false;   // v2.71.4: the board changed without a Done (page opened, Clear bottom row, another puzzle, Start over)
+    if(!demo && !inWalk() && (!dirty || sig !== lastSig)){ const na = sig === lastSig ? noAuto : -1; dirty = false; fromRows(); noAuto = na; }   // v2.71.4 (2nd reviewer): greens the player deleted stay deleted when a chip or the switch redraws the same board
     lastSig = sig; resetIn();
     if(!shownTracked){ shownTracked = true; track('fc-shown'); }
     render();
