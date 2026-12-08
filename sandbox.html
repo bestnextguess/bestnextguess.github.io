@@ -502,7 +502,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
 </style>
 </head>
 <body>
-<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71.5, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
+<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71.6, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
 <div class="strip"></div>
 <main>
 <header class="top">
@@ -601,7 +601,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET), its picks average 3.427 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.2%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.71.5</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.71.6</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -2239,7 +2239,7 @@ const FC = (function(){
     if(demo || inWalk()) return;
     track('fc-clear-row');
     const r = draft[draft.length - 1];
-    if(dirty && r && !r.fixed){ draft.pop(); noAuto = -1; dirty = !sameAsRows(); render(); syncIn(); return; }   // reviewer, Dec 6: a color changed on a sent row still counts as a change
+    if(dirty && r && !r.fixed){ draft.pop(); noAuto = -1; autoOK = false; dirty = !sameAsRows(); render(); syncIn(); return; }   // v2.71.6 (3rd reviewer): clearing a row is not a Done, so no greens come back   // reviewer, Dec 6: a color changed on a sent row still counts as a change
     if(!rows.length) return;
     rows = rows.slice(0, -1); dirty = false; update();
   }
@@ -2310,6 +2310,8 @@ const FC = (function(){
     done();
   }
   solvedEl.addEventListener('click', solved);
+  solvedEl.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); solved(); } });   // v2.71.6 (3rd reviewer): Enter on the focused All green button means All green, not a plain Done
+  window.addEventListener('pageshow', e => { if(e.persisted){ autoOK = false; render(); } });   // v2.71.6 (3rd reviewer): coming back with the Back button (page kept in memory) is not a Done
   document.getElementById('fcReset').addEventListener('click', e => { e.preventDefault(); draft = []; dirty = false; rows = []; demo = false; ownRows = null; checkMode = false; track('fc-reset'); update(); });
 
   // ---------- drawing ----------
