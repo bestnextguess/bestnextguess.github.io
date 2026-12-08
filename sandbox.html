@@ -427,6 +427,9 @@ html.fcon .fck.k1{background:var(--y);color:#fff}
 html.fcon .fck.k2{background:var(--g);color:#fff}
 html.fcon .fcdone{display:block;width:100%;border:none;border-radius:12px;background:var(--blue);color:#fff;font:700 19px system-ui,sans-serif;padding:10px 0 9px;margin:2px 0 4px;cursor:pointer}
 html.fcon .fcdone small{display:block;font:500 13px system-ui,sans-serif;opacity:.92;margin-top:1px}
+html.fcon .fcsolved{display:block;width:100%;border:1.5px solid #2E8B57;border-radius:12px;background:#E6F4EA;color:#1D5E3A;font:700 16px system-ui,sans-serif;padding:7px 0;margin:6px 0 4px;cursor:pointer}
+html.fcon .fcsolved small{font:500 13px system-ui,sans-serif;opacity:.9}
+html.fcon .fcsolved[hidden]{display:none}
 html.fcon .fchint{font-size:13px;color:var(--soft);text-align:center;margin:0 0 2px}
 html.fcon .fcmsg{font-size:14px;color:#B42318;text-align:center;margin:4px 0 0;min-height:0}
 html.fcon .fcmsg:empty{display:none}
@@ -499,7 +502,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
 </style>
 </head>
 <body>
-<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71.4, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
+<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71.5, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
 <div class="strip"></div>
 <main>
 <header class="top">
@@ -519,7 +522,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p class="fcs" id="fcSub"><b>Type your guesses</b>, tap each tile to match Wordle's colors, then tap <b>Done</b>.</p>
   <div class="fcbw"><div id="fcBoard" class="fcboard"></div><input id="fcIn" class="fcin" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="Type a guess"></div>
   <div id="fcKb" class="fckb" hidden aria-hidden="true"></div>
-  <div id="fcDoneWrap"><button type="button" class="fcdone" id="fcDone">Done<small>when the colors match Wordle</small></button><p class="fchint" id="fcHint">Tap a tile: gray → yellow → green · <a href="#" id="fcReset">Start over</a></p></div>
+  <div id="fcDoneWrap"><button type="button" class="fcdone" id="fcDone">Done<small>when the colors match Wordle</small></button><button type="button" class="fcsolved" id="fcSolved" hidden aria-label="All green: this word was the answer">All green ✓ <small>this word was the answer</small></button><p class="fchint" id="fcHint">Tap a tile: gray → yellow → green · <a href="#" id="fcReset">Start over</a></p></div>
   <p class="fcmsg" id="fcMsg" role="status"></p>
   <div id="fcOut"></div>
   <div id="fcOpts" class="fcopts"></div>
@@ -598,7 +601,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET), its picks average 3.427 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.2%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.71.4</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.71.5</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -2129,7 +2132,7 @@ const FC = (function(){
   const el = document.getElementById('fc'); if(!el || !window.FCON) return null;   // regulars on the classic page: nothing here runs
   document.body.classList.add('adslim');   // the slim header 2.70.1's keyboard card used, so the card is on the first screen
   const boardEl = document.getElementById('fcBoard'), inEl = document.getElementById('fcIn'), outEl = document.getElementById('fcOut'),
-        msgEl = document.getElementById('fcMsg'), doneEl = document.getElementById('fcDoneWrap'), subEl = document.getElementById('fcSub'), kbEl = document.getElementById('fcKb');
+        msgEl = document.getElementById('fcMsg'), doneEl = document.getElementById('fcDoneWrap'), solvedEl = document.getElementById('fcSolved'), subEl = document.getElementById('fcSub'), kbEl = document.getElementById('fcKb');
   let draft = [];      // rows on the card: {chars:[typed letters], c:[5 colors], cL:[5 letters the colors belong to], autoL:[5 green letters filled in, or ''], dropped, touched, fixed}
   let dirty = false;   // the card has changes not yet sent with Done
   let lastSig = null;  // the page's rows the card last showed
@@ -2299,6 +2302,14 @@ const FC = (function(){
     try{ el.scrollIntoView({block: 'start', behavior: 'smooth'}); }catch(e){}   // the board, the small keyboard and the list fill the screen
   }
   document.getElementById('fcDone').addEventListener('click', done);
+  function solved(){   // v2.71.5 (Ayman, Dec 7): the Solved button, as on the classic page: one tap makes the bottom row all green and sends it
+    if(demo || inWalk()) return;
+    const r = draft[draft.length - 1]; if(!r || r.fixed) return;
+    const L = letters(r); if(!full(L)){ msgEl.textContent = 'Type all 5 letters of the answer first.'; return; }
+    r.c = [2, 2, 2, 2, 2]; r.cL = L.slice(); r.touched = true; track('fc-solved');
+    done();
+  }
+  solvedEl.addEventListener('click', solved);
   document.getElementById('fcReset').addEventListener('click', e => { e.preventDefault(); draft = []; dirty = false; rows = []; demo = false; ownRows = null; checkMode = false; track('fc-reset'); update(); });
 
   // ---------- drawing ----------
@@ -2321,6 +2332,8 @@ const FC = (function(){
     }
     boardEl.innerHTML = h;
     doneEl.hidden = !dirty && rows.length > 0 && !(rows.length && !rows[rows.length - 1].ok);
+    { const b = draft[draft.length - 1], BL = b ? letters(b) : null;   // v2.71.5: Solved shows once the bottom row has 5 letters and isn't all green yet
+      solvedEl.hidden = demo || inWalk() || !b || b.fixed || !full(BL) || colorsOfRow(b, BL).every(v => v === 2); }
     subEl.innerHTML = dirty || !rows.length ? (TOUCH && !rows.length && !dirty ? '<b>Tap the board, then type your guesses</b>. Tap each tile to match Wordle\'s colors, then tap <b>Done</b>.' : '<b>Type your guesses</b>, tap each tile to match Wordle\'s colors, then tap <b>Done</b>.')
       : isSolvedRows() ? '<b>Solved!</b> Tap Start over for a new puzzle.' : 'Play it in Wordle, then <b>fill in the next row</b>.';
     renderKb(); renderOut();
