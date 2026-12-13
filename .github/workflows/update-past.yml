@@ -1,10 +1,14 @@
-# Once a day (12:30 UTC = 5:30 AM Pacific): adds yesterday's answer to past.txt,
+# Every hour: adds any finished puzzle from the last 7 days that is missing to past.txt,
 # and records "puzzle-number word" in log.txt so the stats page stays current.
 # Then rebuilds answers.html ("Has it been a Wordle answer?") once history.txt exists.
+# Dec 13, 2026: GitHub often starts scheduled runs many hours late, so this runs every hour instead of once a day,
+# and a puzzle is only added once it is over everywhere on Earth (12:00 UTC the next day = 4 AM Pacific).
+# Before this, a late run could skip a day (#1982, #1989, #1996, #1998 were missed) or add the puzzle
+# people in the US were still playing (#2002 was added at 8:47 PM Pacific on its own day).
 name: Update past answers
 on:
   schedule:
-    - cron: '30 12 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,21 +17,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add yesterday's answer
+      - name: Add the last 7 finished days' answers
+        # Each day is added only if it isn't in log.txt yet, so running often is safe.
         run: |
-          DAY=$(date -u -d 'yesterday' +%F)
-          NUM=$(( ( $(date -u -d "$DAY" +%s) - $(date -u -d 2021-06-19 +%s) ) / 86400 ))
-          WORD=$(curl -fsS "https://www.nytimes.com/svc/wordle/v2/${DAY}.json" | python3 -c "import sys,json; print(json.load(sys.stdin)['solution'].lower())")
-          if [[ "$WORD" =~ ^[a-z]{5}$ ]]; then
-            CHANGED=0
-            if ! grep -qx "$WORD" past.txt; then echo "$WORD" >> past.txt; CHANGED=1; fi
-            touch log.txt
-            if ! grep -q "^$NUM " log.txt; then echo "$NUM $WORD" >> log.txt; CHANGED=1; fi
-            if [ "$CHANGED" = 1 ]; then
-              git config user.name "Best Next Guess"
-              git config user.email "bestnextguess@users.noreply.github.com"
-              git add past.txt log.txt && git commit -m "Add answer for ${DAY} (#${NUM})" && git push
+          CHANGED=0
+          touch log.txt past.txt
+          # make sure both files end with a line break, so a new line never joins the last one
+          for f in log.txt past.txt; do
+            if [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ]; then echo >> "$f"; fi
+          done
+          # the newest finished puzzle is the day before the UTC date of 12 hours ago
+          BASE=$(date -u -d '12 hours ago' +%F)
+          for BACK in 7 6 5 4 3 2 1; do
+            DAY=$(date -u -d "$BASE - $BACK days" +%F)
+            NUM=$(( ( $(date -u -d "$DAY" +%s) - $(date -u -d 2021-06-19 +%s) ) / 86400 ))
+            if grep -q "^$NUM " log.txt; then continue; fi
+            WORD=$(curl -fsS --max-time 30 "https://www.nytimes.com/svc/wordle/v2/${DAY}.json" | python3 -c "import sys,json; print(json.load(sys.stdin)['solution'].lower())" 2>/dev/null || true)
+            if [[ "$WORD" =~ ^[a-z]{5}$ ]]; then
+              if ! grep -qx "$WORD" past.txt; then echo "$WORD" >> past.txt; fi
+              echo "$NUM $WORD" >> log.txt
+              CHANGED=1
             fi
+          done
+          if [ "$CHANGED" = 1 ]; then
+            sort -n -o log.txt log.txt
+            git config user.name "Best Next Guess"
+            git config user.email "bestnextguess@users.noreply.github.com"
+            git add past.txt log.txt && git commit -m "Add answers up to $(date -u -d "$BASE - 1 day" +%F)" && git push
           fi
       - name: Rebuild the past-answers page
         run: |
