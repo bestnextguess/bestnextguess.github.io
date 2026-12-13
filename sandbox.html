@@ -438,6 +438,8 @@ html.fcon .fcbh{font:700 16px system-ui,sans-serif;color:var(--ink);margin:0}
 html.fcon .fcbs{font-size:12.5px;color:var(--soft);margin:1px 0 6px}
 html.fcon .fcbs a{color:var(--blue)}
 html.fcon .fcnote{margin:6px 0 2px;color:#1F2A44;font-size:14px;font-weight:700;line-height:1.35}
+html.fcon .fcrare{margin:8px 4px 0;font-size:13.5px;color:#4A5468;line-height:1.4}
+.rarefit{font-size:14px}
 html.fcon .fcwait{font-style:italic}
 html.fcon .fcspoil{border-color:#D99A00;background:#FFF8E6}
 html.fcon .fcspoil .fcbs b{color:#8A5A00}
@@ -502,7 +504,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
 </style>
 </head>
 <body>
-<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.71.6, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
+<style>html{scroll-padding-top:70px}</style><div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.72.0, not the live site. <a href="/" style="color:#fff">Go to the live site</a> · <a href="#" id="sbxFresh" style="color:#fff">Start fresh</a></div><script>(function(){ const f=document.getElementById('sbxFresh'); if(f) f.addEventListener('click',e=>{ e.preventDefault(); try{ Object.keys(localStorage).filter(k=>k.startsWith('sbx-')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(x){} location.reload(); }); })();   /* sandbox: Start fresh forgets this device's sandbox games and settings */</script>
 <div class="strip"></div>
 <main>
 <header class="top">
@@ -601,7 +603,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET), its picks average 3.427 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.2%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.71.6</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="sandbox-stats.html">Wordle stats</a> · <a href="sandbox-answers.html">Past answers</a> · <a href="sandbox-about.html">About</a> · <span id="ver">Version 2.72.0</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -848,6 +850,9 @@ const NOT_LIKELY = new Set(['gonna','wanna','gotta','kinda','outta','dunno','sor
 for(const w of NOT_LIKELY){ if(T2W.has(w)) T2W.set(w, T2W.get(w)*NL_W); if(AW.has(w)) AW.set(w, AW.get(w)*NL_W); }
 const PTSET = new Set(DATA.pt), PT_W = 0.1;   // v2.5: plain past tenses on the usual list (CLUED, TRIED...) get 10% of a normal word's odds: 1 of 11 has been an answer in 1,952 puzzles, vs 80% of the list
 const REPEAT_RATE = 0.11;
+// v2.72 (Ayman, Dec 13, after REMAP #2003): rarer-list words that fit are shown under the possible answers and in the card, never picked and not in the odds.
+// Plurals (-s) and plain past tenses (-ed) are left out: the NYT has not used them as answers. The picks and odds are 2.70.1's, unchanged.
+const RARE_ANS = BAK.filter(w=>!w.endsWith('s') && !w.endsWith('ed')); let RARE_FIT = [];
 
 // ---------- anonymous analytics ----------
 const sent = new Set(), queue = [];
@@ -1197,7 +1202,7 @@ function probs(cands){
   if(cands.some(w=>NOT_LIKELY.has(w)) && cands.length>1){ let z=0; for(const w of cands){ let v=P.get(w)||0; if(NOT_LIKELY.has(w)) v*=NL_W; P.set(w,v); z+=v; } if(z>0) for(const w of cands) P.set(w,P.get(w)/z); }   // v2.48: slang and names keep 2% of their share even when they are the only never-used word left (NATCH among BATCH, CATCH, HATCH, WATCH got the whole 89%)
   return {P,fresh,rep,fr,rr,f1,f2};
 }
-const pct=p=>p>=0.995?'100%':p>=0.095?Math.round(p*100)+'%':p>=0.001?(Math.round(p*1000)/10)+'%':p>0?'<0.1%':'0%';   // v2.4: one decimal below 10%, so near-ties don't round to 1% vs 2%
+const pct=p=>p>=0.995?(RARE_FIT.length?'>99%':'100%'):p>=0.095?Math.round(p*100)+'%':p>=0.001?(Math.round(p*1000)/10)+'%':p>0?'<0.1%':'0%';   // v2.4: one decimal below 10%, so near-ties don't round to 1% vs 2%
 
 // ---------- main update ----------
 let job=0;
@@ -1256,11 +1261,12 @@ function update(){
   else if(backup) ban.innerHTML='<div class="banner">No usual answer fits. Showing rarer words (plurals, past tenses, uncommon words). The answer may be a newly added word.</div>';
   else ban.innerHTML='';
 
+  RARE_FIT = (rows.length && !backup && cands.length && !demo) ? RARE_ANS.filter(w=>fits(w)) : [];   // v2.72 (used ones too, after the reviewer, Dec 13)
   const sorted=[...cands].sort((a,b)=>(P.get(b)-P.get(a))||a.localeCompare(b));
   const list=document.getElementById('list'), more=document.getElementById('more');
   let shown=Math.min(sorted.length,60);
   function drawList(){
-    if(hide1(sorted)){ list.innerHTML='<tr><td colspan="3" class="w"><button class="chip" id="see1l">Only 1 word fits. Tap to see it.</button></td></tr>'; more.innerHTML=''; document.getElementById('see1l').onclick=show1; return; }   // v2.33
+    if(hide1(sorted)){ list.innerHTML=`<tr><td colspan="3" class="w"><button class="chip" id="see1l">Only 1 ${RARE_FIT.length?'likely ':''}word fits. Tap to see it.</button></td></tr>`; more.innerHTML=''; document.getElementById('see1l').onclick=show1; rareListLine(true); return; }   // v2.33
     list.innerHTML=sorted.slice(0,shown).map(w=>{
       const isRep=PAST.has(w), isT2=!isRep&&T2SET.has(w);
       const cls=backup?'k':(isRep?'':isT2?'t':'f'), pill=vrare?'<span class="pill pb">very rare word</span>':backup?'<span class="pill pb">rarer word</span>':isRep?'<span class="pill py">repeat</span>':isT2?'<span class="pill pt">less common</span>':'<span class="pill pg">never used</span>';
@@ -1268,6 +1274,15 @@ function update(){
     }).join('');
     more.innerHTML = shown<sorted.length ? `<button class="chip">Show all ${sorted.length}</button>`:'';
     if(more.firstChild) more.firstChild.onclick=()=>{shown=sorted.length; drawList();};
+    rareListLine(false);
+  }
+  function rareListLine(hidden1){   // v2.72: rarer words that also fit, under the list (named when 8 or fewer; not named while the one usual word is hidden)
+    let rf=document.getElementById('rareFit'); if(!rf){ rf=document.createElement('p'); rf.id='rareFit'; rf.className='note rarefit'; more.after(rf); }
+    const n=RARE_FIT.length, W=RARE_FIT.map(w=>w.toUpperCase()).join(', ');
+    rf.innerHTML = !n ? '' : hidden1 ? `Plus ${n===1?'1 rarer word':n+' rarer words'} that also ${n===1?'fits':'fit'} (unlikely but possible).`
+      : n<=8 ? `Also ${n===1?'fits':'fit'}: <b>${W}</b> (${n===1?'a rarer word':'rarer words'}, unlikely but possible, not counted in the odds above).`
+      : `Plus ${n} rarer words also fit (unlikely but possible, not counted in the odds above).`;
+    rf.hidden = !n;
   }
   drawList();
   if(rows.length && !demo){ track('used'); try{ const fa=localStorage.getItem('sbx-first-ad'), t=new Date(), td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); if(fa && fa!==td) track('ret-ad-played'); }catch(e){} if(mode==='today') markUsedDay(); }
@@ -1282,7 +1297,7 @@ function setPeek(w){   // v2.22: phones: "Your next move: WORD [Use it]" right u
   // both keep the box's place so nothing below it jumps; null (nothing more to suggest: empty board, solved, no guesses left) hides it
   const el=document.getElementById('nextPeek'); if(!el) return;
   if(!w || demo || checkMode){ el.hidden=true; el.innerHTML=''; return; }   // not in the example game, nor when typing in a game already played
-  if(w && w.one){ el.innerHTML=`<span class="pl">Only 1 word fits</span><span class="pw pkw pkask">Tap to see it</span><button class="use" id="peekOne">Show it</button>`; el.hidden=false; document.getElementById('peekOne').onclick=show1; return; }   // v2.33: the one word left is the answer: shown only on a tap
+  if(w && w.one){ el.innerHTML=`<span class="pl">Only 1 ${RARE_FIT.length?'likely ':''}word fits</span><span class="pw pkw pkask">Tap to see it</span><button class="use" id="peekOne">Show it</button>`; el.hidden=false; document.getElementById('peekOne').onclick=show1; return; }   // v2.33: the one word left is the answer: shown only on a tap
   if(w && w.ask){ el.innerHTML=`<span class="pl">Now set the colors</span><span class="pw pkw pkask">Tap each tile above</span><button class="use" id="peekOk">${w.btn==='It was all gray'?'All gray':'Colors set'}</button>`; el.hidden=false; return; }   // v2.27: phones: the colors step, right under the board
   if(w && typeof w==='object'){ el.innerHTML=`<span class="pl">Your next move</span><span class="pw pkw ${w.cls||''}">${w.txt}</span><button class="use ph" disabled tabindex="-1" aria-hidden="true">Use it</button>`; el.hidden=false; return; }   // v2.25: a short note pointing down to the no-fit card
   if(w==='wait' || w==='nofit'){ el.innerHTML=`<span class="pl">Your next move</span><span class="pw pkw">${w==='wait'?'working it out…':'set the tile colors above'}</span><button class="use ph" disabled tabindex="-1" aria-hidden="true">Use it</button>`; el.hidden=false; return; }
@@ -1400,12 +1415,13 @@ async function suggest(cands,P,my){
     if(demo || inWalk() || (last.fresh && prevFit)){ setPeek(rows.length>=6 ? null : 'nofit'); box.innerHTML='<p class="empty">No suggestion yet: no word fits these colors.</p>'; return; }   // a new guess the player hasn't colored yet, and it is the reason nothing fits: unchanged
     noFitCard(box); return; }   // v2.25
   if(rows.length>=6){ setPeek(null); box.innerHTML='<p class="empty">No guesses left for this puzzle. Tap <b>Start over</b> to begin a new one.</p>'; return; }   // v2.22: before the 1-2 words branch (it showed a button that couldn't add a 7th guess)
-  if(hide1(cands)){ setPeek({one:true}); box.innerHTML='<p class="k">Only 1 word fits</p><p>That word is the answer. Want one more try on your own first?</p><button class="use" id="see1b">Show it</button>'; document.getElementById('see1b').onclick=show1; return; }   // v2.33
+  if(hide1(cands)){ setPeek({one:true}); box.innerHTML=`<p class="k">Only 1 ${RARE_FIT.length?'likely ':''}word fits</p><p>That word is ${RARE_FIT.length?'almost certainly ':''}the answer. Want one more try on your own first?</p><button class="use" id="see1b">Show it</button>`; document.getElementById('see1b').onclick=show1; return; }   // v2.33
   if(cands.length<=2){
     const best=[...cands].sort((a,b)=>P.get(b)-P.get(a))[0];
     const rare = (demo || !USUAL.includes(best)) ? [] : X3.filter(fits);   // v2.24.2: very rare words (last-resort list) that also fit; shown, never picked
+    const rareFitNote = (demo || !RARE_FIT.length) ? '' : `<p class="note">Also ${RARE_FIT.length===1?'fits':'fit'}: ${RARE_FIT.slice(0,3).map(w=>w.toUpperCase()).join(', ')}${RARE_FIT.length>3?` and ${RARE_FIT.length-3} more`:''} (${RARE_FIT.length===1?'a rarer word':'rarer words'}, unlikely but possible).</p>`;   // v2.72: the rarer list goes before the very rare one
     const rareNote = rare.length ? `<p class="note">Plus ${rare.length===1?'1 very rare word also fits':rare.length+' very rare words also fit'}: ${rare.slice(0,3).map(w=>w.toUpperCase()).join(', ')}${rare.length>3?` and ${rare.length-3} more`:''}.</p>` : '';
-    box.innerHTML=`<p class="k">Play this</p>${tilesHtml(best)}<p>${cands.length===1?'The only word that fits.':pct(P.get(best))+' estimated chance it\'s the answer. If not, the other word is it.'}</p>${rareNote}<button class="use" data-use="${best}" data-kind="only">Use this guess</button>`; setPeek(best);
+    box.innerHTML=`<p class="k">Play this</p>${tilesHtml(best)}<p>${cands.length===1?(RARE_FIT.length?'The only usual word that fits.':'The only word that fits.'):pct(P.get(best))+' estimated chance it\'s the answer. If not, the other word is '+(RARE_FIT.length?'very likely it.':'it.')}</p>${rareFitNote}${rareNote}<button class="use" data-use="${best}" data-kind="only">Use this guess</button>`; setPeek(best);
     if(!demo) track('f-pick');   // v2.6.3 funnel (1-2 words left)
     if(!demo) track('f-done');   // v2.7: the helper reached the answer (players rarely type the final word)
     wire(); return;
@@ -2297,7 +2313,7 @@ const FC = (function(){
     for(let j = 0; j < draft.length; j++){ const L = letters(draft[j]); if(!full(L)){ msgEl.textContent = `Guess ${j + 1} needs 5 letters.`; return; } }
     const out = draft.map(r => { const L = letters(r); return {w: L.join(''), c: colorsOfRow(r, L), ok: true, fresh: false}; });
     rows = out; dirty = false; msgEl.textContent = ''; pendingDone = true; noAuto = -1;
-    doneHowto(); track('fc-done'); try{ const td=localDay(), fd=localStorage.getItem('sbx-first-done'); if(!fd) localStorage.setItem('sbx-first-done', td); else if(fd!==td) track('fc-back-done'); }catch(e){} try{ inEl.blur(); }catch(e){}
+    doneHowto(); track('fc-done'); try{ const td=localDay(), fd=localStorage.getItem('sbx-first-done'); if(!fd) localStorage.setItem('sbx-first-done', td); else if(fd!==td){ track('fc-back-done'); /* v2.71.8 (Ayman, Dec 11, referee's question): how long this device has used the site, so returning card players can be told apart from long-time players */ let vv=null; try{ vv=JSON.parse(localStorage.getItem('sbx-days-v1')||'null'); }catch(x){} const nn=vv ? vv.n : 0; track('fc-back-done-'+(nn<=3 ? 'd2-3' : nn<=7 ? 'd4-7' : 'd8plus')); } }catch(e){} try{ inEl.blur(); }catch(e){}
     update(); pendingDone = false;
     try{ el.scrollIntoView({block: 'start', behavior: 'smooth'}); }catch(e){}   // the board, the small keyboard and the list fill the screen
   }
@@ -2358,7 +2374,14 @@ const FC = (function(){
     if(note) h += `<p class="fcbs fcnote">${note}</p>`;
     h += `<button type="button" class="use fcuse" id="fcUse" data-w="${best}">Use it</button></div>`;
     if(others.length) h += `<div class="fcbox fcwin"><p class="fcbh">Or go for the win</p><p class="fcbs">% = chance it's the answer</p>${others.map(w => wordRow(w, '')).join('')}</div>`;
+    h += rareCardLine();   // v2.72 (Ayman, Dec 13, REMAP): rarer words that fit, named when there are only a few
     return h;
+  }
+  function rareCardLine(){   // v2.72: never picked and not in the odds; the picks above are 2.70.1's, unchanged
+    const r = RARE_FIT, n = r.length;
+    if(!n) return '';
+    if(n <= 3) return `<p class="fcbs fcrare">Also ${n === 1 ? 'fits' : 'fit'}: <b>${r.map(w => w.toUpperCase()).join(', ')}</b> (${n === 1 ? 'a rarer word' : 'rarer words'}, unlikely but possible).</p>`;
+    return `<p class="fcbs fcrare">Plus ${n} rarer words also fit (unlikely but possible).</p>`;
   }
   const links = n => `<p class="fclinks">${n > 5 ? `<a href="#" id="fcAll">Show all ${n.toLocaleString('en-US')} words (spoiler)</a> · ` : ''}<a href="#" id="fcReset2">Start over</a></p>`;
   function wireOut(){
@@ -2379,8 +2402,8 @@ const FC = (function(){
       else if(!last.ok) h = '<p class="fcbs">Set the colors on the last guess, then tap Done.</p>';
       else if(!c.length) h = '<div class="fcbox"><p class="fcbh">No word fits these colors</p><p class="fcbs">Check each tile against Wordle and tap any that are wrong, then tap Done.</p></div>' + links(0);
       else if(rows.length >= 6) h = '<div class="fcbox"><p class="fcbh">No guesses left</p><p class="fcbs">Tap Start over for a new puzzle.</p></div>' + links(0);
-      else if(hide1(c)) h = '<div class="fcbox fcspoil"><p class="fcbh">Only 1 word fits</p><p class="fcbs"><b>Spoiler warning:</b> that word is the answer, so it stays hidden. Want one more try on your own first?</p><button type="button" class="use" id="fcShow1">Show the answer</button></div>' + links(0);   // Ayman, Dec 6: "when there is only 1 possible answer .. hide it and warn that it is a spoiler" (same rule as 2.70.1's hide1)
-      else if(c.length <= 2){ const s = [...c].sort((a, b) => P.get(b) - P.get(a)); h = listHtml(s[0], s.slice(1), c.length === 2 ? 'If it\'s wrong, the other word is the answer.' : '') + links(c.length); }
+      else if(hide1(c)) h = `<div class="fcbox fcspoil"><p class="fcbh">Only 1 ${RARE_FIT.length ? 'likely ' : ''}word fits</p><p class="fcbs"><b>Spoiler warning:</b> that word is ${RARE_FIT.length ? 'almost certainly ' : ''}the answer, so it stays hidden. Want one more try on your own first?</p><button type="button" class="use" id="fcShow1">Show the answer</button>` + (RARE_FIT.length ? `<p class="fcbs fcrare">(${RARE_FIT.length === 1 ? '1 rarer word also fits' : RARE_FIT.length + ' rarer words also fit'}, unlikely but possible.)</p>` : '') + '</div>' + links(0);   // Ayman, Dec 6: "when there is only 1 possible answer .. hide it and warn that it is a spoiler" (same rule as 2.70.1's hide1)
+      else if(c.length <= 2){ const s = [...c].sort((a, b) => P.get(b) - P.get(a)); h = listHtml(s[0], s.slice(1), c.length === 2 ? (RARE_FIT.length ? 'If it\'s wrong, the other word is very likely the answer.' : 'If it\'s wrong, the other word is the answer.') : '') + links(c.length); }
       else if(offEngine(c)){ const sp = splitPick(c); const rest = c.filter(w => w !== sp).sort((a, b) => (P.get(b) - P.get(a)) || a.localeCompare(b)).slice(0, 3); h = listHtml(sp, rest, 'Only rare words fit. It splits them into the most groups.') + links(c.length); }
       else if(!st.pick) h = '<p class="fcbs fcwait">Thinking ahead…</p>';
       else {
