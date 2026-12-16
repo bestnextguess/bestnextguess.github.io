@@ -1975,3 +1975,4 @@ rally
 smoky
 remap
 vista
+afire
