@@ -602,7 +602,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET), its picks average 3.427 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.2%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.72.0</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.72.1</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -1201,7 +1201,7 @@ function probs(cands){
   if(cands.some(w=>NOT_LIKELY.has(w)) && cands.length>1){ let z=0; for(const w of cands){ let v=P.get(w)||0; if(NOT_LIKELY.has(w)) v*=NL_W; P.set(w,v); z+=v; } if(z>0) for(const w of cands) P.set(w,P.get(w)/z); }   // v2.48: slang and names keep 2% of their share even when they are the only never-used word left (NATCH among BATCH, CATCH, HATCH, WATCH got the whole 89%)
   return {P,fresh,rep,fr,rr,f1,f2};
 }
-const pct=p=>p>=0.995?(RARE_FIT.length?'>99%':'100%'):p>=0.095?Math.round(p*100)+'%':p>=0.001?(Math.round(p*1000)/10)+'%':p>0?'<0.1%':'0%';   // v2.4: one decimal below 10%, so near-ties don't round to 1% vs 2%
+const pct=p=>p>=0.995?(RARE_FIT.length?'very likely':'100%'):p>=0.095?Math.round(p*100)+'%':p>=0.001?(Math.round(p*1000)/10)+'%':p>0?'<0.1%':'0%';   // v2.4: one decimal below 10%, so near-ties don't round to 1% vs 2%. v2.72.1 (Ayman, Dec 17, referee): no number when a rarer word also fits (past-year odds put it near 94%, not >99%)
 
 // ---------- main update ----------
 let job=0;
@@ -1420,7 +1420,7 @@ async function suggest(cands,P,my){
     const rare = (demo || !USUAL.includes(best)) ? [] : X3.filter(fits);   // v2.24.2: very rare words (last-resort list) that also fit; shown, never picked
     const rareFitNote = (demo || !RARE_FIT.length) ? '' : `<p class="note">Also ${RARE_FIT.length===1?'fits':'fit'}: ${RARE_FIT.slice(0,3).map(w=>w.toUpperCase()).join(', ')}${RARE_FIT.length>3?` and ${RARE_FIT.length-3} more`:''} (${RARE_FIT.length===1?'a rarer word':'rarer words'}, unlikely but possible).</p>`;   // v2.72: the rarer list goes before the very rare one
     const rareNote = rare.length ? `<p class="note">Plus ${rare.length===1?'1 very rare word also fits':rare.length+' very rare words also fit'}: ${rare.slice(0,3).map(w=>w.toUpperCase()).join(', ')}${rare.length>3?` and ${rare.length-3} more`:''}.</p>` : '';
-    box.innerHTML=`<p class="k">Play this</p>${tilesHtml(best)}<p>${cands.length===1?(RARE_FIT.length?'The only usual word that fits.':'The only word that fits.'):pct(P.get(best))+' estimated chance it\'s the answer. If not, the other word is '+(RARE_FIT.length?'very likely it.':'it.')}</p>${rareFitNote}${rareNote}<button class="use" data-use="${best}" data-kind="only">Use this guess</button>`; setPeek(best);
+    box.innerHTML=`<p class="k">Play this</p>${tilesHtml(best)}<p>${cands.length===1?(RARE_FIT.length?'The only usual word that fits.':'The only word that fits.'):(P.get(best)>=0.995&&RARE_FIT.length?'Very likely the answer.':pct(P.get(best))+' estimated chance it\'s the answer.')+' If not, the other word is '+(RARE_FIT.length?'very likely it.':'it.')}</p>${rareFitNote}${rareNote}<button class="use" data-use="${best}" data-kind="only">Use this guess</button>`; setPeek(best);
     if(!demo) track('f-pick');   // v2.6.3 funnel (1-2 words left)
     if(!demo) track('f-done');   // v2.7: the helper reached the answer (players rarely type the final word)
     wire(); return;
@@ -2368,7 +2368,7 @@ const FC = (function(){
   const tagHtml = w => !st || !st.cands.includes(w) ? '<span class="fctag sp">Splits best</span>' : PAST.has(w) ? '<span class="fctag rp">Repeat</span>' : '<span class="fctag nu">Never used</span>';
   const wordRow = (w, cls) => `<div class="fcp${cls}"><span class="fcw">${w.split('').map(ch => `<i>${ch}</i>`).join('')}</span><span class="fcpc">${st.cands.includes(w) ? pct(st.P.get(w) || 0) : '–'}</span>${tagHtml(w)}</div>`;
   function listHtml(best, others, note){   // Ayman, Dec 6, 2:23 PM: No. 1 in a box of its own as the best next guess, with a Use it button under it; then the words that could win now
-    const n = st.cands.length, fits = n === 1 ? '1 word fits' : n.toLocaleString('en-US') + ' words fit';
+    const n = st.cands.length, fits = n === 1 ? (RARE_FIT.length ? '1 likely word fits' : '1 word fits') : n.toLocaleString('en-US') + ' words fit';   // v2.72.1: matches the hidden-answer box
     let h = `<div class="fcbox fcbest"><p class="fcbh">Best next guess</p><p class="fcbs">${fits} · ${BOT ? 'Beat the bot' : 'Streak saver'}</p>${wordRow(best, ' top')}`;
     if(note) h += `<p class="fcbs fcnote">${note}</p>`;
     h += `<button type="button" class="use fcuse" id="fcUse" data-w="${best}">Use it</button></div>`;
