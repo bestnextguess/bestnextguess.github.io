@@ -55,6 +55,12 @@ main{max-width:920px;margin:0 auto;padding:28px 24px 44px}
 .chip{background:#fff;border:1px solid var(--rule);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--soft);cursor:pointer}
 .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .oddsbar{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:16px 0 4px;background:var(--rule)} .oddsbar i{display:block}
+.own{border-left:8px solid var(--ink)}
+.sw{position:relative;display:flex;width:100%;max-width:360px;margin:14px 0 8px;border:2px solid var(--ink);border-radius:999px;background:#fff;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:pointer}
+.sw span{flex:1;position:relative;z-index:1;text-align:center;padding:10px 6px;font-weight:700;font-size:16px;color:var(--soft);transition:color .2s}
+.sw i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--g);transition:transform .25s}
+.sw.bot i{transform:translateX(100%);background:var(--blue)}
+.sw:not(.bot) span.l, .sw.bot span.r{color:#fff}
 footer{margin-top:26px;color:#3E4A63;font-size:14px}
 footer p{margin:6px 0}
 @media (max-width:720px){
@@ -95,11 +101,11 @@ ul.plain li{margin:4px 0}
 </style>
 </head>
 <body>
-<div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX: test copy of same as live v2.26.2, not the live site. <a href="/" style="color:#fff">Go to the live site</a></div>
+<div style="position:sticky;top:0;z-index:100;background:#C0392B;color:#fff;font:700 15px/1.4 Arial,sans-serif;text-align:center;padding:8px 12px">SANDBOX 2.73.1, not the live site. <a href="/about.html" style="color:#fff">Go to the live page</a></div>
 <div class="strip"></div>
 <main>
 <header class="top">
-  <img class="logo" src="logo.svg" alt="">
+  <img class="logo" src="logo.svg" alt="Best Next Guess logo">
   <h1><a href="sandbox.html">Best Next Guess</a></h1>
   <div class="side">
     <span class="free">Free. No ads. Always.</span>
@@ -127,7 +133,7 @@ ul.plain li{margin:4px 0}
     <p><b>The odds.</b> Wordle now sometimes reuses old answers, but only about 1 in 10 answers since February 2, 2026 has been a repeat. So the site estimates that words never used as the answer share about 89% of the odds and past answers about 11%, split again among whichever words still fit. Less common words get a slice of the never-used odds that follows the last 60 days of answers, and common words get a little more weight than rare ones, because that is how the answers have actually been chosen. The list of past answers updates itself every day.</p>
     <p><b>The next move.</b> The engine picks the guess that should finish the puzzle in the fewest guesses. It plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left. In hard mode, that steers you around the word families that break streaks.</p>
     <p><b>Your choice.</b> When a different word has a real chance of being the answer right now, it shows that too, as the best shot to win now.</p>
-    <p><b>After your game.</b> Already played? Use a screenshot of your finished board, or type it in, and you get a game report: each guess next to what the helper would have played, how many words were left, and where luck came in. Step through it guess by guess, the way you'd replay a chess game.</p>
+    <p><b>After your game.</b> Mark your winning guess all green and you get a game report: each guess next to what the helper would have played, how many words were left, and where luck came in. Step through it guess by guess, the way you'd replay a chess game.</p>
     <p><b>Past answers.</b> Wondering whether a word has already been a Wordle answer? Check any word on <a href="sandbox-answers.html">Has it been a Wordle answer?</a> It updates every day and never shows today's answer, and if you're playing today's Wordle, it takes you straight to your best next guess.</p>
   </section>
 
@@ -159,7 +165,7 @@ ul.plain li{margin:4px 0}
       <div><b>Every game won</b><span>in normal mode, about 3.2 guesses on average</span></div>
       <div><b>Every game won</b><span>in hard mode, about 3.2 guesses on average</span></div>
     </div>
-    <p class="note">On the standard research test (the original 2,315 answers, every answer equally likely, opening with SALET), it averages 3.43 guesses; perfect play averages 3.42.</p>
+    <p class="note">On the standard research test (the original 2,315 answers, every answer equally likely, opening with SALET and guessing from this site's own word list), it averages 3.44 guesses; perfect play averages 3.42.</p>
     <p class="note">The engine runs right in your browser, on your own phone or computer, so suggestions appear within a second or so.</p>
   </section>
 
@@ -179,13 +185,34 @@ ul.plain li{margin:4px 0}
     <h2>An independent fan project</h2>
     <p>Best Next Guess is not affiliated with or endorsed by The New York Times, which publishes Wordle. It doesn't know the day's answer: it works only from the colors you enter.</p>
   </section>
+  <section class="card wide own" id="owner" hidden aria-label="Owner setting">
+    <h2>Owner setting (only on this device)</h2>
+    <p>Shown only on devices that don't count visits. Tap or swipe to switch.</p>
+    <div class="sw" id="botSw" role="switch" aria-checked="false" aria-label="Beat the bot" tabindex="0"><i></i><span class="l">Regular</span><span class="r">Beat the bot</span></div>
+    <p class="note" id="botNote"></p>
+  </section>
 </div>
 
 <footer>
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
-  <p><a href="sandbox.html">The solver</a> · <a href="sandbox-stats.html">Wordle stats</a> · <a href="mailto:hello@bestnextguess.com">Contact</a> · Version 2.26.2 · © 2026 Ayman Mikhail</p>
+  <p><a href="sandbox.html">The solver</a> · <a href="sandbox-stats.html">Wordle stats</a> · <a href="mailto:hello@bestnextguess.com">Contact</a> · Version 2.73.1 · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
+<script>(function(){ try{ if(localStorage.getItem('skipgc')!=='t') return; }catch(e){ return; }   // owner devices only (visit counting turned off with the 5 taps on the version number)
+  const card=document.getElementById('owner'), sw=document.getElementById('botSw'), note=document.getElementById('botNote'); if(!card||!sw) return; card.hidden=false;
+  const NOTE={reg:'Regular: protects your streak. A loss counts as 100 extra guesses, so it never takes a risk it can avoid.',bot:'Beat the bot: goes for the fewest guesses. A loss counts as only 2 extra guesses, so it will take a small risk of losing to finish sooner. Your main page shows 🤖 while this is on.'};
+  const get=()=>{ try{ return localStorage.getItem('sbx-botmode')==='t'; }catch(e){ return false; } };
+  const set=on=>{ try{ if(on) localStorage.setItem('sbx-botmode','t'); else localStorage.removeItem('sbx-botmode'); }catch(e){} show(); };
+  const show=()=>{ const on=get(); sw.classList.toggle('bot',on); sw.setAttribute('aria-checked',on?'true':'false'); note.textContent=on?NOTE.bot:NOTE.reg; };
+  let x0=null, moved=false;
+  sw.addEventListener('pointerdown',e=>{ x0=e.clientX; moved=false; });
+  sw.addEventListener('pointermove',e=>{ if(x0===null) return; const dx=e.clientX-x0; if(Math.abs(dx)>30){ moved=true; set(dx>0); x0=null; } });
+  sw.addEventListener('pointerup',()=>{ x0=null; });
+  sw.addEventListener('pointercancel',()=>{ x0=null; });
+  sw.addEventListener('click',()=>{ if(moved){ moved=false; return; } set(!get()); });
+  sw.addEventListener('keydown',e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); set(!get()); } if(e.key==='ArrowLeft') set(false); if(e.key==='ArrowRight') set(true); });
+  show();
+})();</script>
 <script>if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 <!-- sandbox: no visit counting -->
 </body>
