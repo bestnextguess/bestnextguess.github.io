@@ -483,6 +483,7 @@ html.fcon .grid{grid-template-columns:1fr}
 html.fcon .fcbest{margin-bottom:8px}
 html.fcon .fcbest .fcp.top{margin:2px 0 0}
 html.fcon .fc .use.fcuse{display:block;width:100%;margin:7px 0 2px;padding:8px 0;font-size:16px}
+html.fcon .fc .fcuse2{display:flex;gap:8px}html.fcon .fc .fcuse2 .use.fcuse{flex:1}
 html.fcon .fcwin .fcp:first-of-type{border-top:none}
 html.fcon .fcfix{gap:8px}
 html.fcon .fcopts #reset{background:#FFE9C7;border-color:#D99A00;color:#6B4700}
@@ -602,7 +603,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET and guessing from this site's own word list), its picks average 3.436 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.43%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.73.1</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.74.0</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -1456,6 +1457,7 @@ async function suggest(cands,P,my){
   else stopSide();
 }
 const WIN_MIN=0.10;   // v2.20: a word must have at least this chance to be offered in "Or go for the win"
+const TIE_GAP=0.03, TIE_AVG=0.05;   // v2.74.0: "about as good" = at most 0.03 more guesses on average (about 1 guess in 33 games), counting a run-out the way the engine does in the chosen mode; and the two plain averages within 0.05 guesses (reviewer, Dec 18)
 async function fillWins(wins,cands,P,my,res){   // v2.20: for each offered word, the average guesses and loss risk if you play it now, by the same engine
   stopSide();   // a newer board replaces the old side job (reviewer: a late answer from the old board mixed up the numbers)
   const left=6-rows.length; let Wt=0; for(const w of cands) Wt+=P.get(w)||0;
@@ -1474,6 +1476,7 @@ async function fillWins(wins,cands,P,my,res){   // v2.20: for each offered word,
       e+=m/Wt*r.exp; pf+=m/Wt*r.pf;
     }
     if(my!==job) return;
+    if(fcTie(g,e,pf,res,my) && !demo) rememberPick(rows.concat([{w:'|tie',c:[]}]),hard,res.word+':'+g);   // v2.74.0 (Ayman, Dec 18, #2008 DEBAR vs TREAD): a likelier answer that is about as good goes next to the pick in the card
     const el=document.querySelector(`#winBox .opt[data-w="${g}"] .wn`); if(!el) return;
     const per=x=>x<0.005?'under 1':x<0.015?'about 1':`about ${Math.round(x*100)}`;
     const base=res.pf>0.005?` (${(res.word||'').toUpperCase()}: ${per(res.pf)})`:'';
@@ -1858,6 +1861,7 @@ async function fillReport(R,alive,tick){     // skill for each guess, and how th
       const sc=e=>e.c-95*e.pf;               // expected guesses, plus 5 for each chance of running out of guesses
       const shown=PICKS.get(pickKey(R.rows.slice(0,st.k),R.hard)), sw=shown||res.word;   /* v2.63: judge against the pick the page showed */
       st.sug=sw; st.sugLeft=sw===ans?0:c.filter(w=>fb(sw,w)===fb(sw,ans)).length;
+      st.tieOK = st.g!==sw && PICKS.get(pickKey(R.rows.slice(0,st.k).concat([{w:'|tie',c:[]}]),R.hard))===sw+':'+st.g;   // stored as pick:tie, so a pair only counts next to the pick it was shown with   // v2.74.0: the card showed this word next to the pick as about equally good
       st.loss=st.g===sw?0:Math.max(0,sc(res.you[0])-sc(res.best)); st.skill=skillOf(st.loss);
     }
     tick();
@@ -1869,7 +1873,7 @@ async function fillReport(R,alive,tick){     // skill for each guess, and how th
   return true;
 }
 
-const followed=R=>R.ready && R.steps.every(s=>!s.decide || s.sug===s.g);   // every guess was the helper's pick
+const followed=R=>R.ready && R.steps.every(s=>!s.decide || s.sug===s.g || s.tieOK);   // every guess was the helper's pick
 function bigMiss(R){ let b=null; for(const s of R.steps) if(s.k>0 && s.k<R.n-1 && s.loss!=null && s.loss>=0.25 && (!b || s.loss>b.loss)) b=s; return b; }
 function insights(R){
   const out=[]; if(!R.ok) return out;
@@ -1900,6 +1904,7 @@ function stepsHtml(R){                       // v2.10: the report's main view: e
     if(!st.decide) l2='<div class="ln soft">The only word left.</div>';
     else if(st.sug==null) l2=R.ready?'':'<div class="ln soft">Working it out…</div>';
     else if(st.sug===st.g) l2=`<div class="ln ok">✓ The helper's ${pick}</div>`;
+    else if(st.tieOK) l2=`<div class="ln ok">✓ One of the helper's two picks <span class="soft">· about as good as ${U(st.sug)}</span></div>`;   // v2.74.0
     else if(st.left===0) l2='';               // the winning guess: no need to second-guess it
     else if(st.sugLeft===0) l2=`<div class="ln off">✗ Helper's ${pick}: <span class="wd">${U(st.sug)}</span> <span class="soft">· would solve it</span></div>`;
     else if(st.sugLeft!=null && st.sugLeft<st.left) l2=`<div class="ln off">✗ Helper's ${pick}: <span class="wd">${U(st.sug)}</span> <span class="soft">· would leave ${N(st.sugLeft)}</span></div>`;
@@ -1991,6 +1996,7 @@ function stepVerdict(R,st){
   if(st.sug==null) return '';
   const same=st.sug===st.g, what=st.k?'pick':'opener';
   if(same) return `Same as the helper's ${what}.`+(st.left===1?' You narrowed it down to one word.':'');
+  if(st.tieOK) return `One of the helper's two picks, about as good as ${U(st.sug)}.`+(st.sugLeft===0?` This time ${U(st.sug)} would have solved it.`:st.sugLeft<st.left?` This time ${U(st.sug)} would have left ${N(st.sugLeft)} instead of ${N(st.left)}.`:'');   // v2.74.0 (reviewer round 2)
   if(st.sugLeft===0) return `The helper's ${what}, ${U(st.sug)}, would have solved it right here.`;
   if(st.sugLeft<st.left) return `The helper's ${what}, ${U(st.sug)}, would have left ${N(st.sugLeft)} instead of ${N(st.left)}.`;
   if(st.loss!=null && st.loss<0.1) return `About as good as the helper's ${what}, ${U(st.sug)}.`;
@@ -2372,11 +2378,12 @@ const FC = (function(){
   }
   const tagHtml = w => !st || !st.cands.includes(w) ? '<span class="fctag sp">Splits best</span>' : PAST.has(w) ? '<span class="fctag rp">Repeat</span>' : '<span class="fctag nu">Never used</span>';
   const wordRow = (w, cls) => `<div class="fcp${cls}"><span class="fcw">${w.split('').map(ch => `<i>${ch}</i>`).join('')}</span><span class="fcpc">${st.cands.includes(w) ? pct(st.P.get(w) || 0) : '–'}</span>${tagHtml(w)}</div>`;
-  function listHtml(best, others, note){   // Ayman, Dec 6, 2:23 PM: No. 1 in a box of its own as the best next guess, with a Use it button under it; then the words that could win now
+  function listHtml(best, others, note, tieW){   // Ayman, Dec 6, 2:23 PM: No. 1 in a box of its own as the best next guess, with a Use it button under it; then the words that could win now
     const n = st.cands.length, fits = n === 1 ? (UNSURE() ? '1 likely word fits' : '1 word fits') : n.toLocaleString('en-US') + ' words fit';   // v2.72.1: matches the hidden-answer box
-    let h = `<div class="fcbox fcbest"><p class="fcbh">Best next guess</p><p class="fcbs">${fits} · ${BOT ? 'Beat the bot' : 'Streak saver'}</p>${wordRow(best, ' top')}`;
+    let h = `<div class="fcbox fcbest"><p class="fcbh">Best next guess${tieW ? 'es' : ''}</p><p class="fcbs">${fits} · ${BOT ? 'Beat the bot' : 'Streak saver'}</p>${tieW ? wordRow(tieW, ' top') : ''}${wordRow(best, ' top')}`;   // Ayman, Dec 18: the likelier word on top
     if(note) h += `<p class="fcbs fcnote">${note}</p>`;
-    h += `<button type="button" class="use fcuse" id="fcUse" data-w="${best}">Use it</button></div>`;
+    h += tieW ? `<div class="fcuse2"><button type="button" class="use fcuse" id="fcUse2" data-w="${tieW}">Use ${tieW.toUpperCase()}</button><button type="button" class="use fcuse" id="fcUse" data-w="${best}">Use ${best.toUpperCase()}</button></div></div>`
+              : `<button type="button" class="use fcuse" id="fcUse" data-w="${best}">Use it</button></div>`;
     if(others.length) h += `<div class="fcbox fcwin"><p class="fcbh">Or go for the win</p><p class="fcbs">% = chance it's the answer</p>${others.map(w => wordRow(w, '')).join('')}</div>`;
     h += rareCardLine();   // v2.72 (Ayman, Dec 13, REMAP): rarer words that fit, named when there are only a few
     return h;
@@ -2396,6 +2403,7 @@ const FC = (function(){
     const r2 = document.getElementById('fcReset2'); if(r2) r2.onclick = e => { e.preventDefault(); document.getElementById('fcReset').click(); };
     const s1 = document.getElementById('fcShow1'); if(s1) s1.onclick = () => show1();
     const u = document.getElementById('fcUse'); if(u) u.onclick = () => useWord(u.dataset.w);
+    const u2 = document.getElementById('fcUse2'); if(u2) u2.onclick = () => { track('fc-use-tie'); useWord(u2.dataset.w); };
     const rp = document.getElementById('fcToReport'); if(rp) rp.onclick = e => { e.preventDefault(); const m = document.querySelector('.move'); if(m && m.scrollIntoView) m.scrollIntoView({behavior: 'smooth', block: 'start'}); };
   }
   function renderOut(){
@@ -2417,7 +2425,13 @@ const FC = (function(){
         const more = st.more || [];
         const note = !c.includes(st.pick) ? `It can't be the answer, but it narrows the ${c.length.toLocaleString('en-US')} words fastest.`
           : (P.get(st.pick) || 0) < (P.get(more[0]) || 0) ? 'It narrows the words fastest, even though the words below are likelier answers.' : '';
-        h = listHtml(st.pick, more, note) + links(c.length);
+        const tw = st.tie && st.tie !== st.pick && c.includes(st.tie) ? st.tie : null;
+        if(tw){   // v2.74.0 (Ayman, Dec 18): two picks about equally good; the likelier one moves up next to the engine's pick
+          const per = x => x < 0.005 ? 'under 1' : x < 0.015 ? 'about 1' : `about ${Math.round(x * 100)}`;
+          const risk = x => x >= 0.0005 ? `, runs out of guesses in ${per(x)} game${x < 0.015 ? '' : 's'} in 100` : '';
+          const tn = `About equally good, so pick either. ${tw.toUpperCase()} has the better chance to win now. On average, counting this one: ${tw.toUpperCase()} about ${st.tieE.toFixed(1)} guesses${risk(st.tiePf)}; ${st.pick.toUpperCase()} about ${st.res.exp.toFixed(1)} guesses${risk(st.res.pf || 0)}.`;
+          h = listHtml(st.pick, more.filter(w => w !== tw), tn, tw) + links(c.length);
+        } else h = listHtml(st.pick, more, note) + links(c.length);
       }
     }
     outEl.innerHTML = h; wireOut();
@@ -2447,7 +2461,13 @@ const FC = (function(){
   }
   function pick(bw, res, jobNo){
     if(!st || st.job !== jobNo || demo || inWalk()) return;
-    st.pick = bw; st.res = res; st.more = likeliest(st); renderOut();
+    st.pick = bw; st.res = res; st.more = likeliest(st); st.tie = null; renderOut();
+  }
+  function tie(g, e, pf, res, jobNo){   // v2.74.0: called by fillWins with the average guesses and loss risk if g is played now (same engine, same numbers as the classic box)
+    if(!st || st.job !== jobNo || demo || inWalk() || st.tie || !res || st.pick !== res.word) return;
+    const lam = BOT ? 2 : 100;   // same yardstick as the engine: a run-out costs 2 extra guesses in Beat the bot, 100 in Streak saver
+    if(!(e + lam * pf - (res.cost ?? res.exp) <= TIE_GAP) || !(Math.abs(e - res.exp) <= TIE_AVG)) return false;
+    st.tie = g; st.tieE = e; st.tiePf = pf; track('fc-tie', false); renderOut(); return true;
   }
   { const opts = document.getElementById('fcOpts');   // Mode, Puzzle and Start over move from the old board into the card (same buttons, same code)
     const fix = document.createElement('div'); fix.className = 'optrow fcfix'; fix.setAttribute('role', 'group'); fix.setAttribute('aria-label', 'Fix a mistake');
@@ -2469,10 +2489,11 @@ const FC = (function(){
     const ae = document.activeElement;
     if(!rows.length && !dirty && !(ae && ae !== document.body && ae.closest && ae.closest('input,textarea'))){ try{ inEl.focus({preventScroll: true}); }catch(e){} }
   }, 0);
-  return {sync, pick, state: () => st, draft: () => draft, isDirty: () => dirty};
+  return {sync, pick, tie, state: () => st, draft: () => draft, isDirty: () => dirty};
 })();
 function fcSync(c, P, b, j){ if(FC) FC.sync(c, P, b, j); }
 function fcPick(w, r, j){ if(FC) FC.pick(w, r, j); }
+function fcTie(g, e, pf, r, j){ return !!(FC && FC.tie && FC.tie(g, e, pf, r, j)); }
 
 // ---------- Streak saver / Beat the bot (bottom of the page; Ayman: "default to Streak saver ... beat the bot (mostly for me)") ----------
 function paintGoal(){
