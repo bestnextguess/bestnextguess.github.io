@@ -451,6 +451,7 @@ html.fcon .fcw{display:flex;gap:2px}
 html.fcon .fcw i{width:24px;height:26px;border-radius:4px;background:var(--blue);color:#fff;font:700 15px/26px 'BNG Serif',Georgia,serif;font-style:normal;text-align:center;text-transform:uppercase}
 html.fcon .fcpc{margin-left:auto;font:700 14.5px system-ui,sans-serif;color:var(--ink);min-width:40px;text-align:right}
 html.fcon .fctag{font:600 11px system-ui,sans-serif;border-radius:20px;padding:3px 6px;white-space:nowrap;width:74px;box-sizing:border-box;text-align:center}
+html.fcon .fctag.pa{padding-left:2px;padding-right:2px;letter-spacing:-.3px}   /* v2.75.2: 'Past answer' is the longest tag */
 html.fcon .fctag.nu{background:#2E8B57;color:#fff}
 html.fcon .fctag.rp{background:#FFF1D6;color:#8A5A00;border:1px solid #E0B44A}
 html.fcon .fctag.sp{background:#E8EEFC;color:#1E46A8;border:1px solid #9DB3EA}
@@ -590,7 +591,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <div class="count">
     <div><b id="nLeft">–</b><span>possible answers</span></div>
     <div class="cg"><b id="nFresh">–</b><span>never used before</span></div>
-    <div class="cy"><b id="nRep">–</b><span>would be a repeat</span></div>
+    <div class="cy"><b id="nRep">–</b><span id="nRepL">would be a repeat</span></div>
   </div>
   <div class="oddsbar" id="bar"><i style="width:89%;background:var(--g)"></i><i style="width:11%;background:var(--y)"></i></div>
   <div class="legend" id="legend">Estimated odds: never-used words share 89%, repeats 11% (about 1 in 10 answers since Feb 2, 2026 was a repeat).</div>
@@ -603,7 +604,7 @@ html:not(.fcon) .fc,html:not(.fcon) #goal,html:not(.fcon) .goalnote{display:none
   <p><b>Free, no ads, always.</b> No sign-up, no app store, works on any phone or computer.</p>
   <p><b>How the odds work:</b> the percentages are estimates from answer history. Since Feb 2, 2026, about 1 in 10 daily answers has been a repeat, so never-used words share about 89% of the odds and repeats about 11%, split again among whichever words still fit. For an older puzzle, the answer has been used before, so used words share about 89% of the odds. The next move is the word that should finish the puzzle in the fewest guesses: it plans ahead, works out small groups of words exactly, and keeps track of how many guesses you have left.</p>
   <p><b>How good is it:</b> in a test of all 2,315 original Wordle answers (Normal mode, every answer equally likely, opening with SALET and guessing from this site's own word list), its picks average 3.436 guesses. Perfect play, the lowest average possible, is 3.421, so it comes within 0.43%.</p>
-  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.75.1</span> · © 2026 Ayman Mikhail</p>
+  <p>Not affiliated with or endorsed by The New York Times. Past answers update automatically every day. Anonymous visit counts via GoatCounter (no cookies, no personal data). <a href="stats.html">Wordle stats</a> · <a href="answers.html">Past answers</a> · <a href="about.html">About</a> · <span id="ver">Version 2.75.2</span> · © 2026 Ayman Mikhail</p>
 </footer>
 </main>
 
@@ -1252,13 +1253,13 @@ function update(){
 
   document.getElementById('nLeft').textContent=cands.length;
   document.getElementById('nFresh').textContent=backup?'–':pr.f1.length+(pr.f2.length?` +${pr.f2.length}`:'');
-  document.getElementById('nRep').textContent=backup?'–':rep.length;
+  document.getElementById('nRep').textContent=backup?'–':rep.length; { const rl=document.getElementById('nRepL'); if(rl) rl.textContent = mode==='archive' ? (rep.length===1?'past answer':'past answers') : 'would be a repeat'; }   // v2.75.2: Older mode says past answers
   const fw=backup?0:Math.round(pr.fr*100), rw=(backup||!(pr.fr+pr.rr))?0:100-fw;
   document.getElementById('bar').innerHTML=backup?'<i style="width:100%;background:var(--x)"></i>':`<i style="width:${fw}%;background:var(--g)"></i><i style="width:${rw}%;background:var(--y)"></i>`;
   const vrare = cands.length>0 && !IDX.has(cands[0]);   // v2.24.3: last-resort words (every other word Wordle accepts) get their own label
   document.getElementById('legend').textContent = !cands.length ? '' : vrare ? 'Very rare words all share the odds equally (the more common ones are listed first).' : backup ? 'Rarer words all share the odds equally.'
      : (mode==='archive' && fresh.length && rep.length) ? `Older puzzle: its answer has been used before, so used words share ${rw}% of the odds. Never-used words keep ${fw}%, in case the newest answers aren't in the history yet.`
-     : (fresh.length&&rep.length) ? `Estimated odds: never-used words share ${fw}%, repeats ${rw}% (about 1 in 10 answers since Feb 2, 2026 was a repeat).${pr.f2.length?` Less common words get ${Math.round(T2_SHARE*100)}% of that (bigger slices for familiar ones)${SHARE_LIVE?': their share of brand-new answers in the last 60 days':''}.`:''}` : fresh.length ? `Only never-used words fit, so they share all the odds.${pr.f2.length?` Less common words get ${Math.round(T2_SHARE*100)}% (bigger slices for familiar ones).`:''}` : rep.length ? 'Only repeats fit, so they share all the odds.' : '';
+     : (fresh.length&&rep.length) ? `Estimated odds: never-used words share ${fw}%, repeats ${rw}% (about 1 in 10 answers since Feb 2, 2026 was a repeat).${pr.f2.length?` Less common words get ${Math.round(T2_SHARE*100)}% of that (bigger slices for familiar ones)${SHARE_LIVE?': their share of brand-new answers in the last 60 days':''}.`:''}` : fresh.length ? `Only never-used words fit, so they share all the odds.${pr.f2.length?` Less common words get ${Math.round(T2_SHARE*100)}% (bigger slices for familiar ones).`:''}` : rep.length ? (mode==='archive' ? 'Only past answers fit, so they share all the odds.' : 'Only repeats fit, so they share all the odds.')+'' : '';
   const ban=document.getElementById('banner');
   if(rows.length && !cands.length) ban.innerHTML='<div class="banner">No word fits these colors. Check each tile and tap to fix any that are wrong.</div>';
   else if(cands.length && !IDX.has(cands[0])) ban.innerHTML='<div class="banner">No usual or rarer answer fits. Showing every other word Wordle accepts.</div>';   // v2.24
@@ -1276,7 +1277,7 @@ function update(){
     if(hide1(sorted)){ list.innerHTML=`<tr><td colspan="3" class="w"><button class="chip" id="see1l">Only 1 ${BX?'rarer ':UNSURE()?'likely ':''}word fits. Tap to see it.</button></td></tr>`; more.innerHTML=''; document.getElementById('see1l').onclick=show1; rareListLine(true); return; }   // v2.33
     list.innerHTML=sorted.slice(0,shown).map(w=>{
       const isRep=PAST.has(w), isT2=!isRep&&T2SET.has(w);
-      const cls=backup?'k':(isRep?'':isT2?'t':'f'), pill=vrare?'<span class="pill pb">very rare word</span>':backup?'<span class="pill pb">rarer word</span>':isRep?'<span class="pill py">repeat</span>':isT2?'<span class="pill pt">less common</span>':'<span class="pill pg">never used</span>';
+      const cls=backup?'k':(isRep?'':isT2?'t':'f'), pill=vrare?'<span class="pill pb">very rare word</span>':backup?'<span class="pill pb">rarer word</span>':isRep?`<span class="pill py">${mode==='archive'?'past answer':'repeat'}</span>`:isT2?'<span class="pill pt">less common</span>':'<span class="pill pg">never used</span>';
       return `<tr class="${cls}"><td class="w"><i></i>${w.toUpperCase()}</td><td>${pill}</td><td class="p">${pct(P.get(w)||0)}</td></tr>`;
     }).join('');
     more.innerHTML = shown<sorted.length ? `<button class="chip">Show all ${sorted.length}</button>`:'';
@@ -2380,7 +2381,8 @@ const FC = (function(){
     kbEl.innerHTML = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(k => '<div class="fckr">' + k.split('').map(ch => `<span class="fck${ch in best ? ' k' + best[ch] : ''}">${ch}</span>`).join('') + '</div>').join('');
     kbEl.hidden = false;
   }
-  const tagHtml = w => !st || !st.cands.includes(w) ? '<span class="fctag sp">Splits best</span>' : PAST.has(w) ? '<span class="fctag rp">Repeat</span>' : '<span class="fctag nu">Never used</span>';
+  // v2.75.2 (Ayman, Dec 20): in Older mode a used word is labelled "Past answer", not "Repeat": the page can't tell which old puzzle is being played, so "Repeat" (judged from today) can be untrue on that puzzle's own day
+  const tagHtml = w => !st || !st.cands.includes(w) ? '<span class="fctag sp">Splits best</span>' : PAST.has(w) ? (typeof mode !== 'undefined' && mode === 'archive' ? '<span class="fctag rp pa">Past answer</span>' : '<span class="fctag rp">Repeat</span>') : '<span class="fctag nu">Never used</span>';
   const wordRow = (w, cls) => `<div class="fcp${cls}"><span class="fcw">${w.split('').map(ch => `<i>${ch}</i>`).join('')}</span><span class="fcpc">${st.cands.includes(w) ? pct(st.P.get(w) || 0) : '–'}</span>${tagHtml(w)}</div>`;
   function listHtml(best, others, note, tieW){   // Ayman, Dec 6, 2:23 PM: No. 1 in a box of its own as the best next guess, with a Use it button under it; then the words that could win now
     const n = st.cands.length, fits = n === 1 ? (BX ? '1 rarer word fits' : UNSURE() ? '1 likely word fits' : '1 word fits') : BX ? n + ' rarer words fit' : n.toLocaleString('en-US') + ' words fit';   // v2.72.1: matches the hidden-answer box
