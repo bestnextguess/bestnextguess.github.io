@@ -1986,3 +1986,4 @@ hedge
 abode
 swift
 guilt
+sleet
