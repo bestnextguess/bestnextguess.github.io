@@ -1989,3 +1989,4 @@ guilt
 sleet
 imply
 timid
+shiny
