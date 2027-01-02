@@ -1990,3 +1990,4 @@ sleet
 imply
 timid
 shiny
+lyric
